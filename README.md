@@ -12,14 +12,17 @@ A skill for **Claude** and **Codex** that puts a finished paper into a journal o
 
 ## Install
 
-First download it:
+**Fast way, for all apps at once:**
 
 ```bash
 git clone https://github.com/youssefmohana/PaperMorph.git
 cd PaperMorph
+python install.py all
 ```
 
-Then choose your app:
+This adds PaperMorph to Claude Code and Codex, installs the Python packages, and makes `papermorph.zip` for Claude Desktop, which you upload once (see below). To update later: `git pull`, then `python install.py all --update`.
+
+Or choose one app:
 
 | App | Command | Then |
 |---|---|---|
@@ -27,7 +30,7 @@ Then choose your app:
 | **Claude Code** | `python install.py claude` | `/papermorph` |
 | **Codex** | `python install.py codex` | `$papermorph` |
 
-For Claude Code and Codex, also run `pip install -r requirements.txt`. To update: `git pull`, then the same command with `--update`.
+For one app, also run `pip install -r requirements.txt`.
 
 ### Claude Desktop
 

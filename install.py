@@ -1,6 +1,7 @@
 """Install PaperMorph as a skill.
 
-usage: python install.py claude     copy it to ~/.claude/skills/papermorph   (Claude Code)
+usage: python install.py all        everything below in one go, with the Python packages
+       python install.py claude     copy it to ~/.claude/skills/papermorph   (Claude Code)
        python install.py codex      copy it to ~/.agents/skills/papermorph   (Codex)
        python install.py desktop    make papermorph.zip to upload in Claude Desktop or claude.ai
 
@@ -8,6 +9,7 @@ Run it again with --update after you downloaded a new version. Only files of Pap
 import argparse
 import re
 import shutil
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -49,12 +51,38 @@ def make_zip(path: Path, update: bool) -> None:
             z.write(HERE / name, f'{NAME}/{name.as_posix()}')
 
 
+def packages() -> None:
+    command = [sys.executable, '-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', '-r', str(HERE / 'requirements.txt')]
+    done = subprocess.run(command, capture_output=True, text=True)
+    print('Python packages: ready' if done.returncode == 0 else f'Python packages: NOT installed. {done.stderr.strip()[-300:]}\nInstall them yourself: python-docx lxml pypdfium2 Pillow')
+
+
+def install_all(to: Path | None, update: bool) -> int:
+    """Each app by itself: one that cannot be written does not stop the others. Returns how many failed."""
+    jobs = {app: ((to / app if to else Path.home() / folder) / NAME, copy_skill) for app, folder in FOLDERS.items()}
+    jobs['desktop'] = ((to or Path.cwd()) / f'{NAME}.zip', make_zip)
+    failed = 0
+    for app, (target, write) in jobs.items():
+        try:
+            write(target, update)
+            print(f'{app}: {target}')
+        except (SystemExit, OSError) as e:
+            failed += 1
+            print(f'{app}: NOT DONE. {e}')
+    return failed
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('app', choices=(*FOLDERS, 'desktop'))
+    ap.add_argument('app', choices=('all', *FOLDERS, 'desktop'))
     ap.add_argument('--update', action='store_true', help='write over an earlier version')
     ap.add_argument('--to', type=Path, help='another skills folder, or another folder for the zip')
     a = ap.parse_args()
+    if a.app == 'all':
+        failed = install_all(a.to, a.update)
+        packages()
+        print(f'Claude Code: /{NAME}   Codex: ${NAME}   Claude Desktop: Customize > Skills > + > Create skill > Upload a skill, choose the zip')
+        sys.exit(failed)
     if a.app == 'desktop':
         path = (a.to or Path.cwd()) / f'{NAME}.zip'
         make_zip(path, a.update)

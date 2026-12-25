@@ -25,6 +25,15 @@ def test_folder_is_complete_and_runs():
             assert install(app, '--to', tmp, '--update').returncode == 0 and (skill / 'SKILL.md').read_text(encoding='utf-8') != 'mine'
 
 
+def test_all_installs_every_app_and_one_failure_stops_no_other():
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / 'claude/papermorph').mkdir(parents=True)
+        done = install('all', '--to', tmp)
+        assert done.returncode == 1 and 'claude: NOT DONE' in done.stdout, done.stdout + done.stderr
+        assert (Path(tmp) / 'codex/papermorph/SKILL.md').is_file() and (Path(tmp) / 'papermorph.zip').is_file()
+        assert install('all', '--to', tmp, '--update').returncode == 0 and (Path(tmp) / 'claude/papermorph/SKILL.md').is_file()
+
+
 def test_a_git_clone_is_left_alone():
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / 'papermorph/.git').mkdir(parents=True)
