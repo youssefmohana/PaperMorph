@@ -22,7 +22,7 @@ NAME = 'papermorph'
 FOLDERS = {'claude': '.claude/skills', 'codex': '.agents/skills'}
 APPS = {'claude': 'Claude Code', 'codex': 'Codex', 'desktop': 'Claude Desktop (a zip to upload)'}
 START = {'claude': f'start it with /{NAME}', 'codex': f'start it with ${NAME}', 'desktop': 'open Claude > Customize > Skills > + > Create skill > Upload a skill, and choose this file'}
-PARTS = ('SKILL.md', 'README.md', 'requirements.txt', 'agents', 'references', 'scripts', 'assets/logo.svg', 'engine/Cargo.toml', 'engine/Cargo.lock', 'engine/src')
+PARTS = ('SKILL.md', 'README.md', 'LICENSE', 'requirements.txt', 'agents', 'references', 'scripts', 'assets/logo.svg', 'engine/Cargo.toml', 'engine/Cargo.lock', 'engine/src')
 MAX_DESCRIPTION = 1024  # claude.ai refuses a longer one
 
 

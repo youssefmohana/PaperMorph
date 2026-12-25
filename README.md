@@ -5,6 +5,7 @@
   <img alt="Skill for Codex" src="https://img.shields.io/badge/Codex-skill-2b2640">
   <img alt="Word and LaTeX" src="https://img.shields.io/badge/Word%20%E2%87%84%20LaTeX-both%20ways-2f9f8f">
   <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-f0a92e">
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-6f6a85"></a>
 </p>
 
 <p align="center">
@@ -193,5 +194,5 @@ All test papers are invented. Please never add a real manuscript.
 <p align="center">
   <img src="assets/logo.svg" alt="" width="44"><br>
   <b>PaperMorph</b> by Youssef A. Mehanna<br>
-  <sub>New shape. Same words.</sub>
+  <sub>New shape. Same words. Free to use under the <a href="LICENSE">MIT licence</a>.</sub>
 </p>
