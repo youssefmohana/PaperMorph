@@ -20,13 +20,14 @@ PaperMorph is a skill for **Claude** and **Codex**. It puts your finished paper 
 
 ## Quick start
 
-**1. Install it** for all apps at once:
+**1. Install it.** A small menu asks which apps you want, or takes all of them.
 
-```bash
-git clone https://github.com/youssefmohana/PaperMorph.git
-cd PaperMorph
-python install.py all
-```
+| Your computer | How |
+|---|---|
+| **Linux, macOS** | `curl -fsSL https://raw.githubusercontent.com/youssefmohana/PaperMorph/main/install.sh \| sh` |
+| **Windows**, or any with git | `git clone https://github.com/youssefmohana/PaperMorph.git`, then `python PaperMorph/install.py` |
+
+You need Python 3.10 or newer.
 
 **2. Ask for it** with your paper and a template:
 
@@ -37,8 +38,8 @@ $papermorph Put my paper main.tex in the Word style of template.pdf     (Codex)
 
 **3. Get** the finished paper, its PDF, and a list of what was checked.
 
-> **Claude Desktop:** the installer also makes `papermorph.zip`. [Upload it once](#claude-desktop).
-> **Update:** `git pull`, then `python install.py all --update`.
+> **Claude Desktop:** the installer makes `papermorph.zip`. [Upload it once](#claude-desktop).
+> **Update:** run the installer again. With git: `git pull`, then `python install.py all --update`.
 
 ## What it does
 
@@ -98,7 +99,7 @@ The template may print words of its own, such as "Abstract", and sets the refere
 | **Codex** | `python install.py codex` | `$papermorph` |
 | **Claude Desktop** or claude.ai | `python install.py desktop` | upload `papermorph.zip` |
 
-For one app, also run `pip install -r requirements.txt`.
+You can name several: `python install.py claude codex`. The Python packages are installed too.
 
 **You need** Python 3.10+. For LaTeX results: TeX Live or MiKTeX. To see Word pages: Microsoft Word or LibreOffice. `python scripts/doctor.py` shows what works on your computer.
 
@@ -128,8 +129,7 @@ An uploaded skill runs in Claude's own workspace, where LaTeX or Word may be mis
 ![Steps to add PaperMorph to Codex](assets/install-codex.gif)
 
 1. Run `python install.py codex`. It copies the skill to `~/.agents/skills/papermorph`.
-2. Run `pip install -r requirements.txt`.
-3. Start Codex and type `$papermorph`, or `/skills` to see the list. If it is not there, restart Codex.
+2. Start Codex and type `$papermorph`, or `/skills` to see the list. If it is not there, restart Codex.
 
 </details>
 
@@ -184,7 +184,7 @@ All test papers are invented. Please never add a real manuscript.
 
 ## Limits
 
-- Tested on Windows with Word and MiKTeX. Not yet tested: Codex, LibreOffice, macOS and Linux.
+- Tested on Windows with Word and MiKTeX. Not yet tested: converting papers in Codex, with LibreOffice, on macOS or on Linux.
 - Wide equations are broken in LaTeX results only, not in Word files.
 - **Always read the final PDF before you submit it.**
 

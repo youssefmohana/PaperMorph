@@ -1,11 +1,14 @@
 """Install PaperMorph as a skill.
 
-usage: python install.py all        everything below in one go, with the Python packages
-       python install.py claude     copy it to ~/.claude/skills/papermorph   (Claude Code)
-       python install.py codex      copy it to ~/.agents/skills/papermorph   (Codex)
-       python install.py desktop    make papermorph.zip to upload in Claude Desktop or claude.ai
+usage: python install.py                 a menu asks what to install
+       python install.py all             everything below in one go
+       python install.py claude codex    only the apps you name:
+           claude     copy it to ~/.claude/skills/papermorph   (Claude Code)
+           codex      copy it to ~/.agents/skills/papermorph   (Codex)
+           desktop    make papermorph.zip to upload in Claude Desktop or claude.ai
 
-Run it again with --update after you downloaded a new version. Only files of PaperMorph are written; nothing is deleted."""
+The Python packages are installed too, unless you add --no-packages. Run it again with --update after you downloaded a new version.
+Only files of PaperMorph are written; nothing is deleted. install.sh downloads PaperMorph and starts this file."""
 import argparse
 import re
 import shutil
@@ -17,6 +20,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 NAME = 'papermorph'
 FOLDERS = {'claude': '.claude/skills', 'codex': '.agents/skills'}
+APPS = {'claude': 'Claude Code', 'codex': 'Codex', 'desktop': 'Claude Desktop (a zip to upload)'}
+START = {'claude': f'start it with /{NAME}', 'codex': f'start it with ${NAME}', 'desktop': 'open Claude > Customize > Skills > + > Create skill > Upload a skill, and choose this file'}
 PARTS = ('SKILL.md', 'README.md', 'requirements.txt', 'agents', 'references', 'scripts', 'assets/logo.svg', 'engine/Cargo.toml', 'engine/Cargo.lock', 'engine/src')
 MAX_DESCRIPTION = 1024  # claude.ai refuses a longer one
 
@@ -54,44 +59,73 @@ def make_zip(path: Path, update: bool) -> None:
 def packages() -> None:
     command = [sys.executable, '-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', '-r', str(HERE / 'requirements.txt')]
     done = subprocess.run(command, capture_output=True, text=True)
-    print('Python packages: ready' if done.returncode == 0 else f'Python packages: NOT installed. {done.stderr.strip()[-300:]}\nInstall them yourself: python-docx lxml pypdfium2 Pillow')
+    if done.returncode == 0:
+        print('Python packages: ready')
+        return
+    print(f'Python packages: NOT installed. {(done.stderr.strip().splitlines() or ["pip failed"])[0]}\nInstall them yourself: python-docx lxml pypdfium2 Pillow')
+    if sys.platform == 'linux':
+        print('On Debian or Ubuntu: sudo apt install python3-pip python3-docx python3-lxml python3-pil, then: python3 -m pip install --user --break-system-packages pypdfium2')
 
 
-def install_all(to: Path | None, update: bool) -> int:
+def install(apps: list[str], to: Path | None, update: bool) -> int:
     """Each app by itself: one that cannot be written does not stop the others. Returns how many failed."""
-    jobs = {app: ((to / app if to else Path.home() / folder) / NAME, copy_skill) for app, folder in FOLDERS.items()}
-    jobs['desktop'] = ((to or Path.cwd()) / f'{NAME}.zip', make_zip)
     failed = 0
-    for app, (target, write) in jobs.items():
+    for app in apps:
         try:
-            write(target, update)
-            print(f'{app}: {target}')
+            target = target_of(app, to, len(apps) > 1)
+            (make_zip if app == 'desktop' else copy_skill)(target, update)
+            print(f'{APPS[app]}: {target}\n    {START[app]}')
         except (SystemExit, OSError) as e:
             failed += 1
-            print(f'{app}: NOT DONE. {e}')
+            print(f'{APPS[app]}: NOT DONE. {e}')
     return failed
+
+
+def target_of(app: str, to: Path | None, several: bool) -> Path:
+    if app == 'desktop':
+        return (to or Path.cwd()) / f'{NAME}.zip'
+    return ((to / app if several else to) if to else Path.home() / FOLDERS[app]) / NAME
+
+
+def chosen(answer: str) -> list[str]:
+    """'1 3', '1,3' or '' (all) as app names; [] when it makes no sense."""
+    numbers = re.findall(r'\w+', answer) or ['4']
+    if not all(n in ('1', '2', '3', '4') for n in numbers):
+        return []
+    return list(APPS) if '4' in numbers else [app for k, app in enumerate(APPS, 1) if str(k) in numbers]
+
+
+def menu(to: Path | None) -> tuple[list[str], bool]:
+    """(apps, update) as the user answers."""
+    print('PaperMorph - new shape, same words\n\nWhat do you want to install?')
+    print(*(f'  {k}  {name}' for k, name in enumerate(APPS.values(), 1)), '  4  all of them', sep='\n')
+    try:
+        apps = []
+        while not apps:
+            apps = chosen(input('Type one or more numbers, or press Enter for all: '))
+        old = [app for app in apps if target_of(app, to, len(apps) > 1).exists()]
+        update = bool(old) and input(f'Already there: {", ".join(APPS[app] for app in old)}. Write the new version over it? [Y/n] ').strip().lower() in ('', 'y', 'yes')
+    except (EOFError, KeyboardInterrupt):
+        raise SystemExit('\nNothing was installed.')
+    print()
+    return apps, update
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('app', choices=('all', *FOLDERS, 'desktop'))
+    ap.add_argument('app', nargs='*', help='all, claude, codex, desktop; none: a menu asks')
     ap.add_argument('--update', action='store_true', help='write over an earlier version')
     ap.add_argument('--to', type=Path, help='another skills folder, or another folder for the zip')
+    ap.add_argument('--no-packages', action='store_true', help='do not install the Python packages')
     a = ap.parse_args()
-    if a.app == 'all':
-        failed = install_all(a.to, a.update)
+    unknown = [app for app in a.app if app not in ('all', *APPS)]
+    if unknown:
+        ap.error(f'unknown app {", ".join(unknown)}: choose from all, {", ".join(APPS)}')
+    apps, update = (list(APPS) if 'all' in a.app else list(dict.fromkeys(a.app)), a.update) if a.app else menu(a.to)
+    failed = install(apps, a.to, update or a.update)
+    if not a.no_packages and failed < len(apps) and set(apps) & set(FOLDERS):
         packages()
-        print(f'Claude Code: /{NAME}   Codex: ${NAME}   Claude Desktop: Customize > Skills > + > Create skill > Upload a skill, choose the zip')
-        sys.exit(failed)
-    if a.app == 'desktop':
-        path = (a.to or Path.cwd()) / f'{NAME}.zip'
-        make_zip(path, a.update)
-        print(f'made {path}\nNow open Claude > Customize > Skills > + > Create skill > Upload a skill, and choose this file.')
-        return
-    target = (a.to or Path.home() / FOLDERS[a.app]) / NAME
-    copy_skill(target, a.update)
-    print(f'installed in {target}\nPython packages: "{sys.executable}" -m pip install -r "{target / "requirements.txt"}"')
-    print(f'Start it with {"/" if a.app == "claude" else "$"}{NAME}')
+    sys.exit(1 if failed else 0)
 
 
 if __name__ == '__main__':
