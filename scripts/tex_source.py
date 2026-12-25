@@ -115,6 +115,18 @@ def expand_units(s, report):
     return s
 
 
+DEFINITION = re.compile(r'\\(?:(?:re)?newcommand|providecommand|DeclareRobustCommand|DeclareMathOperator)\*?\s*(?:\{\s*\\[A-Za-z@]+\s*\}|\\[A-Za-z@]+)\s*(?:\[\d\]\s*)?(?:\[[^\]]*\]\s*)?(?=\{)|\\def\s*\\[A-Za-z@]+\s*(?:#\d\s*)*(?=\{)')
+
+
+def without_definitions(s):
+    """The text without its \\newcommand and \\def lines, which print nothing: some papers load their macros after \\begin{document}."""
+    out, pos = [], 0
+    while m := DEFINITION.search(s, pos):
+        out.append(s[pos:m.start()])
+        pos = balanced(s, m.end())
+    return re.sub(r'\\let\s*\\[A-Za-z@]+\s*=?\s*\\[A-Za-z@]+', '', ''.join(out) + s[pos:])
+
+
 def read_macros(s):
     macros = {}
     for m in re.finditer(r'\\(?:re)?(?:newcommand|providecommand|DeclareRobustCommand)\*?\s*\{?\\([A-Za-z]+)\}?\s*(?:\[(\d)\])?(\[[^\]]*\])?\s*(?=\{)', s):
@@ -125,6 +137,27 @@ def read_macros(s):
     for m in re.finditer(r'\\DeclareMathOperator(\*?)\s*\{?\\([A-Za-z]+)\}?\s*(?=\{)', s):
         macros[m[2]] = (0, None, r'\operatorname%s{%s}' % (m[1], s[m.end() + 1:balanced(s, m.end()) - 1]))
     return {k: v for k, v in macros.items() if k not in DROP0 and not k.startswith('the')}
+
+
+def settle_choices(s):
+    r"""\ifthenelse{\isempty{x}}{A}{B} of a macro: A or B, now that the argument is known."""
+    choice = re.compile(r'\\ifthenelse\s*\{\s*\\(?:isempty|equal\s*\{\s*\})\s*(?=\{)')
+    pos = 0
+    while m := choice.search(s, pos):
+        tested = balanced(s, m.end())
+        ends = [balanced(s, m.start() + s[m.start():].index('{'))]
+        for _ in range(2):
+            start = re.compile(r'\s*').match(s, ends[-1]).end()
+            if s[start:start + 1] != '{':
+                break
+            ends.append(balanced(s, start))
+        if len(ends) < 3 or '#' in s[m.end():tested]:
+            pos = m.end()
+            continue
+        yes, no = (s[a:b].strip()[1:-1] for a, b in zip(ends, ends[1:]))
+        s = s[:m.start()] + (no if s[m.end() + 1:tested - 1].strip() else yes) + s[ends[-1]:]
+        pos = m.start()
+    return s
 
 
 def expand_macros(s, macros):
@@ -149,7 +182,7 @@ def expand_macros(s, macros):
             glue = re.match(r'\s', s[i:i + 1]) and not n and re.search(r'\\[A-Za-z]+$', text)
             out += text + (' ' if glue else '')
             pos = i if n or glue else re.compile(r'[ \t]*').match(s, i).end() if not re.search(r'\\xspace$', text) else i
-        s = out + s[pos:]
+        s = settle_choices(out + s[pos:])
         if not hit:
             break
     return s.replace(r'\xspace', '')

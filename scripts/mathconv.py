@@ -21,6 +21,7 @@ SYMBOLS = {**SYMBOLS, 'leqslant': '⩽', 'geqslant': '⩾', 'blacksquare': '■'
 BIGOPS = dict(p.split(':') for p in 'sum:∑ prod:∏ coprod:∐ int:∫ iint:∬ iiint:∭ oint:∮ bigcup:⋃ bigcap:⋂ bigoplus:⨁ bigotimes:⨂ bigvee:⋁ bigwedge:⋀'.split())
 ACCENTS = {'hat': '\u0302', 'widehat': '\u0302', 'tilde': '\u0303', 'widetilde': '\u0303', 'bar': '\u0304', 'vec': '\u20d7', 'dot': '\u0307',
            'ddot': '\u0308', 'check': '\u030c', 'breve': '\u0306', 'acute': '\u0301', 'grave': '\u0300', 'mathring': '\u030a'}
+ACCENTS.update({k.capitalize(): ACCENTS[k] for k in ('hat', 'check', 'tilde', 'acute', 'grave', 'dot', 'ddot', 'breve', 'bar', 'vec') if k in ACCENTS})  # \Bar and its family of amsmath
 FUNCS = set('sin cos tan cot sec csc sinh cosh tanh arcsin arccos arctan log ln exp lim max min sup inf arg det dim ker gcd Pr deg liminf limsup argmax argmin'.split())
 NATIVE_FUNCS = FUNCS - {'argmax', 'argmin'}
 LIMIT_FUNCS = set('lim max min sup inf det gcd Pr liminf limsup argmax argmin'.split())
@@ -231,7 +232,7 @@ def run(s, normal=False, sty=None, scr=None):
 
 
 class MathParser:
-    TOKEN = re.compile(r'\\[A-Za-z]+\*?|\\.|[{}^_&]|\s+|.', re.S)
+    TOKEN = re.compile(r'\\(?:operatorname|[hv]space|tag)\*|\\[A-Za-z]+|\\.|[{}^_&]|\s+|.', re.S)
 
     def __init__(self, tex, unknown=None):
         tex = re.sub(r'(?<!\\)%.*', '', tex)
@@ -412,8 +413,12 @@ class MathParser:
     def c_text(self):
         s = self.raw_group()
         s = re.sub(r'\$(.*?)\$', lambda m: ''.join(t.text for a in MathParser(m[1], self.unknown).atoms() for t in a.iter(M + 't')), s)
+        s = s.replace('``', '“').replace("''", '”')
         return [run(re.sub(r'\\([%&#_$ ])', r'\1', s), normal=True)]
     c_textrm = c_textit = c_textbf = c_mbox = c_textnormal = c_hbox = c_texttt = c_textsc = c_text
+
+    def c_ensuremath(self):
+        return self.group()
 
     def c_overline(self):
         return [E('bar', arg('e', self.group()), pos='top')]

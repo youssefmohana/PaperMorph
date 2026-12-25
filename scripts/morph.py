@@ -13,6 +13,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+import audit
+import common  # noqa: F401  (sets the console to UTF-8: a report may hold any sign)
+
 HERE = Path(__file__).resolve().parent
 
 
@@ -51,21 +54,34 @@ def start(args):
     return 0
 
 
+def built_aux(process, lines):
+    """Read the output of render.py until it names the .aux file: from then on the parts can be checked, while the page images are still made."""
+    for line in process.stdout:
+        lines.append(line)
+        if line.startswith('aux: '):
+            return line[5:].rsplit(' (for check_parts.py)', 1)[0].strip()
+    return None
+
+
 def check(args):
+    """The comparison of the words, the second witness and LaTeX run at the same time."""
     work, result = Path(args.work), Path(args.result).resolve()
     if not (work / 'job.json').is_file():
         raise SystemExit(f'{work}: no job here, run "morph.py start" first')
     job = json.loads((work / 'job.json').read_text(encoding='utf-8'))
     n = next(i for i in range(1, 1000) if not (work / f'pages-{i}').exists())
     pages = work / f'pages-{n}'
-    built, log = collect(launch(command('render.py', result, '-o', pages, *(['--engine', args.engine] if args.engine else []))), 'PAGES')
-    aux = pages / 'build' / (result.stem + '.aux')
-    more = [x for flag, value in (('--allow', args.allow), ('--aux', aux if aux.is_file() else None), ('--root', job['root'])) if value for x in (flag, value)]
-    more += ['--superscript-cites'] if args.superscript_cites else []
-    differs, audit = collect(launch(command('audit.py', 'check', work / 'lock.json', job['paper'], result, *more)), 'TEXT AND PARTS')
+    todo = argparse.Namespace(lock=work / 'lock.json', paper=job['paper'], result=result, allow=args.allow, aux=None, root=job['root'], superscript_cites=args.superscript_cites)
+    render = launch(command('render.py', result, '-o', pages, *(['--engine', args.engine] if args.engine else [])))
+    running, lines = audit.begin(todo), []
+    todo.aux = built_aux(render, lines)
+    differs, compared = audit.finish(todo, running)
+    log = (''.join(lines) + render.communicate()[0]).rstrip()
+    built = render.returncode
+    print(f'\n=== PAGES\n{log}\n\n=== TEXT AND PARTS\n{compared}')
     verdict = 'PAGES NOT BUILT' if built else 'DIFFERENCES FOUND' if differs else 'READY FOR THE COUNCIL'
     report = work / f'check-{n}.md'
-    report.write_text(f'# Check {n}: {verdict}\n\nPaper: {job["paper"]}\nResult: {result}\n\n## Pages\n\n```\n{log}\n```\n\n## Text and parts\n\n```\n{audit}\n```\n', encoding='utf-8')
+    report.write_text(f'# Check {n}: {verdict}\n\nPaper: {job["paper"]}\nResult: {result}\n\n## Pages\n\n```\n{log}\n```\n\n## Text and parts\n\n```\n{compared}\n```\n', encoding='utf-8')
     print(f'\n{verdict}. Report: {report}. Pages to look at: {pages}')
     return int(bool(built or differs))
 

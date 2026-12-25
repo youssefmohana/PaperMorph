@@ -10,12 +10,13 @@ from pathlib import Path
 
 from lxml import etree
 
+from bbl import ITEM, bib_file, bib_names, label_names, with_compiled_list
 from common import A, INPUTENC, M, MC, R, W, inside, note, read_text
 from flat_base import AFTER_REFS, CAPTION, CITE, END, EQ_LINK, KIND, LINK, LINK_END, LITERAL, MARK, MATH, MATH_ENVS, REFS_HEAD, REF_LIKE, ROW, STRUCK, SUB, SUP, UNLITERAL, VERBATIM, Block, Paper, Ref, Typed, fold, kind_of, number_with_letter, numbers  # noqa: F401  (some are used by the checkers through this module)
 from mathconv import ACCENTS, BIGOPS, FONTS, FUNCS, IGNORED, MATRICES, SPACES, SYMBOLS
 from shapes import docx_links, docx_shapes, is_layout, tex_shapes, tex_tables
 from tex_read import ACCENT, DING, DROP_ARGS, KEEP_LAST, LETTERS, PASS, STYLES, SWITCHES
-from tex_source import DROP0, balanced, expand_macros, expand_units, read_macros
+from tex_source import DROP0, balanced, expand_macros, expand_units, read_macros, without_definitions
 
 # ---------------------------------------------------------------- Word side
 def docx_math(el):
@@ -104,7 +105,7 @@ class DocxText:
         if (outline or re.search(r'head|section', name, re.I)) and len(text) < 300:
             level = re.search(r'(\d)\s*$', name)
             return 'heading' + (':' + level[1] if level else '')
-        return 'heading?' if short and re.match(r'(?:\d+(?:\.\d+)*|[IVX]+|[A-H])[.)]?\s+[A-Z]', text) else 'par'
+        return 'heading?' if short and re.match(r'(?:\d+(?:\.\d+)*|[IVX]+|[A-Z](?:\.\d+)+|[A-H])[.)]?\s+[A-Z]', text) else 'par'
 
     def text(self, p):
         """(text, leading bold or italic text) of a paragraph, with field codes, deletions and text boxes left out."""
@@ -158,6 +159,12 @@ class DocxText:
         return out.strip(), lead
 
 
+def word_tag(p, row, text):
+    """True for '(by symmetry)' in the last cell beside an equation: words in the place of its number."""
+    cells = row.findall(W + 'tc')
+    return len(cells) == 3 and p in cells[2] and re.fullmatch(r'\(.{1,80}\)', text) is not None and not ''.join(cells[0].itertext()).strip()
+
+
 def flatten_docx(path, superscript):
     with zipfile.ZipFile(path) as z:
         reader, names = DocxText(z), z.namelist()
@@ -168,6 +175,8 @@ def flatten_docx(path, superscript):
             links += docx_links(root, {r.get('Id'): r.get('Target') for r in reader.parse(z, rels) if r.get('TargetMode') == 'External'} if rels in names else {})
     body, notes, equations, numbered = [], [], 0, 0
     for mark in roots[0].iter(W + 'bookmarkStart'):
+        if any(re.search(r'SEQ\s+(?:Figure|Table)\b', x.text or '') for x in mark.getparent().iter(W + 'instrText')):
+            continue  # a caption may hold a formula too
         near = next((a for a in mark.iterancestors() if a.tag == W + 'tr'), None)
         near = mark.getparent() if near is None else near
         if near.find('.//' + M + 'oMath') is not None and len(near.findall(W + 'tc')) <= 3 and re.search(r'SEQ|\(\d', ''.join(x.text or '' for x in near.iter(W + 'instrText', W + 't'))):
@@ -188,7 +197,7 @@ def flatten_docx(path, superscript):
             if maths and re.fullmatch(number, outside):
                 numbered += 1
                 text = text[:text.rfind(outside)].strip()  # the number typed beside a display equation
-            elif not maths and row is not None and re.fullmatch(number, text) and row.find('.//' + M + 'oMath') is not None and len(row.findall(W + 'tc')) <= 3:
+            elif row is not None and (not maths and re.fullmatch(number, text) or word_tag(p, row, text)) and row.find('.//' + M + 'oMath') is not None and len(row.findall(W + 'tc')) <= 3:
                 numbered += 1
                 continue
             if text and root is roots[0]:
@@ -218,7 +227,7 @@ def flatten_docx(path, superscript):
         note('hidden text in the Word file was left out of the comparison')
     find = Typed(paper, superscript)
     for b in body + rest + notes:
-        paper.blocks.append(Block(find(CAPTION.sub('', b) if b.kind == 'caption' else re.sub(r'^(?:Appendix|APPENDIX) ([A-H])[.:]?\s+(?=\S)', r'\1. ', b) if b.kind == 'heading' or b.isupper() else b), f'{b.kind}:{b.what}' + '?' * (not b.sure), b.lead))
+        paper.blocks.append(Block(find(CAPTION.sub('', b) if b.kind == 'caption' else re.sub(r'^(?:Appendix|APPENDIX) ([A-Z])[.:]?\s+(?=\S)', r'\1. ', b) if b.kind == 'heading' or b.isupper() else b), f'{b.kind}:{b.what}' + '?' * (not b.sure), b.lead))
     doc = roots[0]
     tables = [t for t in doc.iter(W + 'tbl') if not is_layout(t)]
     paper.counts = {'pictures': sum(1 for _ in doc.iter(A + 'blip')), 'tables': len(tables), 'display equations': equations, 'footnotes': 0, 'title notes': 0}
@@ -284,7 +293,7 @@ def load_source(path, top, folder=None, depth=0, encoding=None):
     return re.sub(r'\\(?:input|include|subfile)\s*\{([^}]+)\}', include, clean_source(raw))
 
 
-OPTIONAL = 'abstract keywords file archiveprefix primaryclass eprintclass eprinttype langid urldate issn isbn month keyword language'.split()
+OPTIONAL = 'abstract keywords file archiveprefix primaryclass eprintclass eprinttype langid urldate issn isbn month keyword language bibsource biburl timestamp'.split()
 MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
 
 
@@ -347,8 +356,8 @@ def tex_plain(s):
     return re.sub(f'[{SUP}{SUB}{MATH}{END}]', '', finish(commands(s))).strip()
 
 
-BRACED = r'\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}'
-DROPPED = re.compile(r'\\(?:Description|(?:counter|number)within\*?\s*' + BRACED + r'|label|bibliographystyle|bibliography|cmidrule(?:\([^)]*\))?|pagestyle|thispagestyle|graphicspath|color|rowcolor|cellcolor|cline|orcid|fontsize\s*' + BRACED + r'|includegraphics|vspace|hspace|addcontentsline\s*' + BRACED + r'\s*' + BRACED + r'|captionsetup|nocite|markboth\s*' + BRACED + r')\*?\s*(?:\[[^\]]*\])?\s*' + BRACED + r'|\\(?:setlength|addtolength|renewcommand|setcounter|addtocounter)\*?\s*(?:\\\w+|' + BRACED + r')\s*(?:' + BRACED + r'|\\\w+)')
+BRACED = r'\{(?:[^{}]|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})*\}'
+DROPPED = re.compile(r'\\(?:Description|settopmatter|(?:counter|number)within\*?\s*' + BRACED + r'|label|bibliographystyle|bibliography|cmidrule(?:\([^)]*\))?|pagestyle|thispagestyle|graphicspath|color|rowcolor|cellcolor|cline|orcid|fontsize\s*' + BRACED + r'|includegraphics|vspace|hspace|addcontentsline\s*' + BRACED + r'\s*' + BRACED + r'|captionsetup|nocite|markboth\s*' + BRACED + r')\*?\s*(?:\[[^\]]*\])?\s*' + BRACED + r'|\\(?:setlength|addtolength|renewcommand|setcounter|addtocounter)\*?\s*(?:\\\w+|' + BRACED + r')\s*(?:' + BRACED + r'|\\\w+)')
 SKIP_ARGS = re.compile(r'\\textcolor\s*' + BRACED + r'|\\multirow(?:\[\w\])?\s*' + BRACED + r'(?:\[[^\]]*\])?\s*' + BRACED + r'|\\multicolumn\s*' + BRACED + r'\s*' + BRACED + r'|\\(?:resizebox\*?\s*' + BRACED + r'|scalebox)\s*' + BRACED + r'|\\(?:foreignlanguage|parbox(?:\[\w\])?|colorbox|raisebox|rotatebox)\s*' + BRACED)
 SPACING = set('quad qquad newline linebreak hfill hspace vspace smallskip medskip bigskip par tab enspace space'.split())
 
@@ -372,11 +381,12 @@ def commands(s, maths=False, unknown=None):
             s = re.sub(r'\\[dtc]?frac\s*(' + BRACED + r'|\w)\s*(' + BRACED + r'|\w)', r'{\1/\2}', s)
             s = re.sub(r'\\binom\s*(' + BRACED + r'|\w)\s*(' + BRACED + r'|\w)', r'(\1/\2)', s)
             s = re.sub(r'\\sqrt\s*(?:\[([^\]]*)\])?\s*(' + BRACED + r'|\w|\\\w+)', r'√\1\2', s)
-            s = re.sub(r'\\(' + '|'.join(ACCENTS) + r'|overline)\s*(' + BRACED + r'|\w|\\[A-Za-z]+)', lambda m: '{%s}%s' % (m[2], ACCENTS.get(m[1], '\u0304')), s)
+            s = re.sub(r'\\(' + '|'.join(ACCENTS) + r'|overline)(?![A-Za-z])\s*(' + BRACED + r'|\w|\\[A-Za-z]+)', lambda m: '{%s}%s' % (m[2], ACCENTS.get(m[1], '\u0304')), s)
         unit = r'(?:' + BRACED + r"|\\[A-Za-z]+|[^\\{}\s^_])"
         s = re.sub(r'\^\s*(' + unit + r')\s*_\s*(' + unit + ')', r'_\2^\1', s)
     s = re.sub(r'''\\([`'^"~=.])\s*(?:\{\s*(\\?[A-Za-z])\s*\}|(\\?[A-Za-z]))|\\([uvHckrdb])(?:\s*\{\s*(\\?[A-Za-z])\s*\}|\s+([A-Za-z]))''', lambda m: unicodedata.normalize('NFC', (m[2] or m[3] or m[5] or m[6]).lstrip('\\') + ACCENT[m[1] or m[4]]), s)
     s = re.sub(r'\\ding\s*\{(\d+)\}', lambda m: DING.get(m[1], ''), s)
+    s = re.sub(r'\\hyperref\s*\[[^\]]*\]', '', s)
     s = re.sub(r'\\enquote\s*(' + BRACED + ')', r'“\1”', s)
     s = re.sub(r'\\(?:left|right|middle|big|Big|bigg|Bigg)[lrm]?\s*\.', '', s)
     s = re.sub(r'\\([%&#_${}])', lambda m: LITERAL[m[1]], s)
@@ -393,9 +403,10 @@ def commands(s, maths=False, unknown=None):
         if name in ('sout', 'st'):
             return STRUCK
         found = LETTERS.get(name) if not maths else None
+        star = literal('*') if maths and m[1].endswith('*') and not name.startswith('operatorname') else ''  # \gamma*x is a product
         found = found or SYMBOLS.get(name) or BIGOPS.get(name) or LETTERS.get(name)
         if found or name in SPACING or name in FUNCS and maths:
-            return literal(found) if found else name if name in FUNCS and maths else ' '
+            return literal(found) + star if found else name if name in FUNCS and maths else ' '
         if maths and name not in PLAIN_MATHS:
             return literal('\\') + name  # a sign this script does not know must still differ from another one
         if unknown is not None and name not in PLAIN_TEXT:
@@ -411,7 +422,7 @@ def finish(s):
 
 
 CITES = re.compile(r'(\(\s*)?\\([a-zA-Z]*[cC]ite[a-zA-Z]*)\*?\s*(?:\[([^\]]*)\]\s*)?(?:\[([^\]]*)\]\s*)?\{([^}]*)\}(?(1)(\s*\))?)')
-REFS = re.compile(r'(?:(?<![A-Za-z\\])((?i:' + KIND + r')))?[\s~]*\(?\\(ref|eqref|autoref|[cC]ref|vref|subref)\*?\s*\{([^}]*)\}\)?([a-h](?![A-Za-z]))?')
+REFS = re.compile(r'(?:(?<![A-Za-z\\])((?i:' + KIND + r')))?[\s~]*(?P<pair>\((?=\\ref\*?\s*\{[^}]*\}\)))?\\(?P<how>ref|eqref|autoref|[cC]ref|vref|subref)\*?\s*\{(?P<label>[^}]*)\}(?(pair)\))(?P<letter>[a-h](?![A-Za-z]))?')  # (\ref{x}) is the same as \eqref{x}
 
 
 class TexText:
@@ -440,17 +451,19 @@ class TexText:
         return text if name.startswith('citeyear') and m[1] and m[6] else (m[1] or '') + text + (m[6] or '')
 
     def names(self, key):
+        if key in self.paper.refs and self.paper.refs[key].cited_as:
+            return literal(self.paper.refs[key].cited_as)
         n = self.paper.refs[key].names if key in self.paper.refs else []
         if re.search(r'\bothers$', self.paper.refs[key].fields.get('author', '') if n else ''):
             return literal(f'{n[0]} et al.')
         return literal(n[0] if len(n) == 1 else f'{n[0]} and {n[1]}' if len(n) == 2 else f'{n[0]} et al.' if n else '')
 
     def ref(self, m):
-        labels = [x.strip() for x in m[3].split(',')]
+        labels = [x.strip() for x in m['label'].split(',')]
         kind = kind_of(m[1]) if m[1] else self.kinds.get(labels[0], '?')
-        self.paper.mentions += [(kind, l + (LETTER + m[4] if m[4] else '')) for l in labels]
+        self.paper.mentions += [(kind, l + (LETTER + m['letter'] if m['letter'] else '')) for l in labels]
         lead = re.match(r'[\s~]*', m[0])[0] if not m[1] else ''
-        return lead + MARK[kind if m[1] or m[2] in ('autoref', 'cref', 'Cref', 'vref') else '?']
+        return lead + MARK[kind if m[1] or m['how'] in ('autoref', 'cref', 'Cref', 'vref') else '?']
 
     def __call__(self, s):
         maths = []
@@ -518,7 +531,7 @@ def maths_block(m, store, numbers):
     """A display equation becomes one block for each line, without its labels."""
     if m[1] is not None:
         body = re.sub(r'\\(?:nonumber|notag)\b', OFF, m[2]) if m[1] else ''
-        body = re.sub(r'\\label\s*\{[^}]*\}|\\tag\*?\s*\{[^}]*\}', '', re.sub(r'^\s*\{\d+\}', '', body) if m[1] == 'alignat' else body)
+        body = re.sub(r'\\label\s*\{[^}]*\}|\\tag\*?\s*' + BRACED, '', re.sub(r'^\s*\{\d+\}', '', body) if m[1] == 'alignat' else body)
     else:
         body = m[3] if m[3] is not None else m[4]
     several = m[1] in ('align', 'gather', 'eqnarray', 'alignat', 'flalign')
@@ -530,6 +543,8 @@ def maths_block(m, store, numbers):
             rows.append(body[last:r.start()])
             last = r.end()
     rows = [x for x in rows + [body[last:]] if x.strip()]
+    if without and m[1]:
+        numbers += [len(re.findall(r'\\tag\*?\s*\{', m[2]))]
     if not without:
         numbers += [sum(OFF not in x for x in rows) if several else int(OFF not in m[2])]
     return '\n\n' + '\n\n'.join(ROW + store(x.replace(OFF, '')) for x in rows) + '\n\n'
@@ -543,26 +558,26 @@ NOTES = re.compile(r'\\(?:footnote|footnotetext|authornote|thanks|tablefootnote)
 def flatten_tex(path, superscript, top=None, aux=None):
     path = Path(path).resolve()
     top = Path(top).resolve() if top else path.parent
-    src = re.sub(r'\\IEEEauthorrefmark\b', r'\\textsuperscript', expand_units(load_source(path, top), []))
+    src = re.sub(r'\\IEEEauthorrefmark\b', r'\\textsuperscript', with_compiled_list(expand_units(load_source(path, top), []), path, top))
     macros = read_macros(src)
     pre, found, body = src.partition(r'\begin{document}')
     pre, body = (pre, body.split(r'\end{document}')[0]) if found else ('', src)
     front = ''.join(pre[m.start():balanced(pre, m.end())] + '\n\n' for m in HEADS.finditer(pre) if m[1] not in ('section', 'caption'))
     body = re.sub(r'\\(?:re)?(?:newcommand|providecommand)\*?\s*(?:\\\w+|\{\\\w+\})\s*(?:\[\d\])?\s*(?:\[[^\]]*\])?\s*' + BRACED + r'|\\authornotemark(?:\[[^\]]*\])?', '', front + body)
-    body = expand_macros(body, macros)
+    body = re.sub(r'\\ccsdesc\s*(?:\[\d*\])?', '', expand_macros(without_definitions(body), macros))
     if re.search(r'\\begin\{(tikzpicture|pgfpicture)\}', body):
         note('drawings made in LaTeX (tikz) are not compared: look at them')
         body = re.sub(r'\\begin\{(tikzpicture|pgfpicture)\}.*?\\end\{\1\}', ' ', body, flags=re.S)
-    body = print_theorems(body, src)
+    body = re.sub(r'\\begin\{CCSXML\}.*?\\end\{CCSXML\}', ' ', print_theorems(body, src), flags=re.S)  # not printed
     refs = {}
-    for n in [n.strip() for m in re.finditer(r'\\(?:bibliography|addbibresource(?:\[[^\]]*\])?)\{([^}]*)\}', src) for n in m[1].split(',')]:
-        p = path.parent / (n if n.endswith('.bib') else n + '.bib')
+    for n in bib_names(src):
+        p = bib_file(path.parent, n)
         if p.is_file() and inside(top, p):
             refs.update(bib_refs(read_text(p)))
         else:
             note(f'bibliography file not found: {n}')
-    for m in re.finditer(r'\\bibitem\s*(?:\[[^\]]*\]\s*)?\{([^}]*)\}(.*?)(?=\\bibitem|\\end\{thebib)', body, re.S):
-        refs[m[1].strip()] = Ref(re.sub(r'\s+', ' ', tex_plain(m[2])))
+    for m in re.finditer(ITEM.pattern + r'(.*?)(?=\\bibitem|\\end\{thebib)', body, re.S):
+        refs[m[2].strip()] = Ref(re.sub(r'\s+', ' ', tex_plain(m[3])), **dict(zip(('names', 'cited_as'), label_names(tex_plain(m[1] or '')))))
     body = re.sub(r'\\begin\{thebibliography\}.*?\\end\{thebibliography\}', '\n\n', body, flags=re.S)
     counts = {'pictures': len(re.findall(r'\\includegraphics', body)), 'tables': len(tex_tables(body)), 'display equations': 0, 'footnotes': len(re.findall(r'\\(?:footnote|footnotetext|tablefootnote)\s*[\[{]', body)), 'title notes': len(re.findall(r'\\(?:thanks|authornote)\s*[\[{]', body))}
     links = [finish(x) for x in re.findall(LINK + '(.*?)' + LINK_END, body, re.S)]
@@ -571,9 +586,12 @@ def flatten_tex(path, superscript, top=None, aux=None):
     text, numbers = TexText(paper, label_kinds(body), superscript), []
     body = re.sub(r'\\(?:subfloat|subfigure)\s*\[((?:[^\[\]{}]|' + BRACED + r')*)\]\s*(?=\{)', lambda m: r'\subcaption{%s} ' % m[1], body)
     body = re.sub(r'\\subcaptionbox\s*(' + BRACED + ')', r'\\subcaption\1 ', body)
-    body = re.sub(r'\\begin\s*\{(' + MATH_ENVS + r')\*?\}(.*?)\\end\s*\{\1\*?\}|(?<!(?<!\\)\\)\\\[(.*?)\\\]|(?<!\\)\$\$(.*?)(?<!\\)\$\$', lambda m: maths_block(m, text.store, numbers), body, flags=re.S)
+    body = re.sub(r'\\begin\s*\{(' + MATH_ENVS + r')\*?\}(.*?)\\end\s*\{\1\*?\}|(?<!(?<!\\)\\)\\\[(.*?)\\\]|(?<!(?<!\\)\\)\$\$(.*?)(?<!(?<!\\)\\)\$\$', lambda m: maths_block(m, text.store, numbers), body, flags=re.S)
     paper.numbered, paper.images = sum(numbers), {Path(n).stem for n in re.findall(r'\\includegraphics\*?\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}', body)}
-    body = re.sub(r'(?<!\\)\$((?:[^$\\]|\\.)+)\$|(?<!(?<!\\)\\)\\\((.*?)\\\)', lambda m: text.store(m[1] or m[2]), body, flags=re.S)
+    body = re.sub(r'(?<!(?<!\\)\\)\$((?:[^$\\]|\\.)+)\$|(?<!(?<!\\)\\)\\\((.*?)\\\)', lambda m: text.store(m[1] or m[2]), body, flags=re.S)
+    while m := re.search(r'\\ensuremath\s*(?=\{)', body):  # in the text; those inside a formula are stored already
+        end = balanced(body, m.end())
+        body = body[:m.start()] + text.store(body[m.end() + 1:end - 1]) + body[end:]
     notes = []
     while m := NOTES.search(body):
         end = balanced(body, m.end())
@@ -613,6 +631,7 @@ def pieces(body):
                 pos = balanced(body, start + 7)
                 continue
             kind = f'caption:{what}' if 'caption' in name else name if name in ('title', 'abstract') else f'heading:{LEVELS.get(name, "")}' if name not in ('author', 'affiliation', 'affil', 'address', 'institute', 'email', 'keywords') else 'par'
+            kind = 'par:keywords' if name == 'keywords' else kind
             out += [(kind, x) for x in (re.split(r'\\and\b|\\And\b|\\AND\b|\\\\', inner) if kind == 'par' else [inner])]
             pos = start = end
             continue
@@ -629,7 +648,7 @@ def pieces(body):
                         pos = balanced(body, pos)
                     start = pos
             elif m[2] == 'begin':
-                pos = start = re.compile(r'(?:\s*\[[^\]\n]*\])?(?:\s*\{[^{}\n]*\})?' if env in ('minipage', 'subfigure', 'wrapfigure', 'multicols', 'adjustbox', 'figure', 'table') else r'\s*(?:\[(?:label|left|no|\w+=)[^\]]*\])?').match(body, pos).end()
+                pos = start = re.compile(r'(?:\s*\[[^\]\n]*\])?(?:\s*\{[^{}\n]*\}){0,2}' if env in ('wrapfigure', 'wraptable') else r'(?:\s*\[[^\]\n]*\])?(?:\s*\{[^{}\n]*\})?' if env in ('minipage', 'subfigure', 'multicols', 'adjustbox', 'figure', 'table') else r'\s*(?:\[(?:label|left|no|\w+=)[^\]]*\])?').match(body, pos).end()
                 if env in ('acks', 'acknowledgments', 'acknowledgements'):
                     out.append(('heading', 'Acknowledgments'))
         elif m[1]:

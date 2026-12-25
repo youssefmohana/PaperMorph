@@ -12,6 +12,7 @@ References that were typed in the paper are printed as typed; only entries from 
 import hashlib
 import argparse
 import copy
+import itertools
 import re
 import shutil
 import subprocess
@@ -32,6 +33,20 @@ from docx_setup import document_from_spec, guess_styles, new_numbering, open_tem
 from mathconv import latex_to_omml
 from refs import cite_text, flat, format_reference, link_document
 from tex_read import TexReader
+
+
+def pdf_picture(path, out):
+    """First page of a PDF figure at 300 dpi; pypdfium2 needs no program start for every picture. False when it is not installed."""
+    try:
+        import pypdfium2
+    except ImportError:
+        return False
+    doc = pypdfium2.PdfDocument(str(path))
+    try:
+        doc[0].render(scale=300 / 72).to_pil().save(out, dpi=(300, 300))
+    finally:
+        doc.close()
+    return True
 
 
 class DocxWriter(TableWriter):
@@ -247,7 +262,7 @@ class DocxWriter(TableWriter):
             self.jump(p, r['label'], r['raw'])
             return
         raw, old = r.get('raw') or '', ((self.kinds.get(r['label']) or {}).get('num') or '').removeprefix('Appendix ')
-        shown = raw.replace(old, num) if old and num and old in raw else (f'({num})' if raw.startswith('(') else num or '??')
+        shown = raw.replace(old, num) if old and num and old in raw else (f'({num or "??"})' if raw.startswith('(') else num or '??')
         lead, _, tail = shown.partition(num) if num else (shown, '', '')
         if lead:
             self.add_text(p, lead)
@@ -373,6 +388,9 @@ class DocxWriter(TableWriter):
         deep = any(x.get('level') for x in b['items'])
         for at, item in enumerate(b['items']):
             level, ordered = min(item.get('level', 0), 8), bool(item.get('ordered', b['ordered']))
+            if item.get('cont'):  # the item goes on after a list inside it, without a new number
+                self.paragraph('body', item['inl']).paragraph_format.left_indent = Mm(6 * (level + 1))
+                continue
             count, kinds, nums = ({k: v for k, v in d.items() if k <= level} for d in (count, kinds, nums))
             count[level] = count.get(level, 0) + 1 if kinds.get(level, ordered) == ordered else 1
             kinds[level] = ordered
@@ -413,17 +431,25 @@ class DocxWriter(TableWriter):
         t = self.doc.add_table(rows=1, cols=3)
         t.autofit = False
         width = self.text_width()
-        for cell, share in zip(t.rows[0].cells, (0.1, 0.8, 0.1)):
+        words = b.get('tag') and not re.fullmatch(r'[\w.*\'-]{1,8}', b['tag'])  # \tag{by symmetry}
+        for cell, share in zip(t.rows[0].cells, (0.02, 0.68, 0.3) if words else (0.1, 0.8, 0.1)):
             cell.width = Emu(int(width * share))
         t.rows[0].cells[1].paragraphs[0]._p.append(self.math(b['latex'], True))
         p = t.rows[0].cells[2].paragraphs[0]
         p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
         self.add_text(p, '(')
-        self.bookmarked(p, b['label'], lambda: self.counter(p, 'Equation', b['num'], b['num']))
+        self.bookmarked(p, b['label'], lambda: self.word_tag(p, b['tag']) if words else self.counter(p, 'Equation', b['num'], b['num']))
         self.add_text(p, ')')
         for c in t.rows[0].cells:
             c.paragraphs[0].paragraph_format.space_before = c.paragraphs[0].paragraph_format.space_after = Pt(4)
             c.vertical_alignment = docx.enum.table.WD_ALIGN_VERTICAL.CENTER
+
+    def word_tag(self, p, tag):
+        for k, piece in enumerate(re.split(r'(?<!\\)\$', tag)):
+            if k % 2:
+                p._p.append(self.math(piece))
+            elif piece:
+                self.add_text(p, piece)
 
     def caption(self, b, kind):
         role, word = f'caption_{kind}', {'figure': 'Fig.' if self.numbers == 'ieee' else 'Figure', 'table': 'TABLE' if self.numbers == 'ieee' else 'Table'}[kind]
@@ -447,13 +473,15 @@ class DocxWriter(TableWriter):
     @staticmethod
     def part_rows(b):
         """Pictures with captions of their own as a grid: up to three pictures in a row, '(a) text' under each."""
-        cells = [({'inl': [{'t': 'image', 'src': src}]}, {'inl': [text_run(f'({chr(97 + k)}) '), *sub['inl']]}) for k, (src, sub) in enumerate(zip(b['images'], b['subs']))]
+        images = iter(b['images'])
+        own = [[{'t': 'image', 'src': src} for src in itertools.islice(images, sub.get('pictures', 1))] for sub in b['subs']]
+        cells = [({'inl': pictures}, {'inl': [text_run(f'({chr(97 + k)}) '), *sub['inl']]}) for k, (pictures, sub) in enumerate(zip(own, b['subs']))]
         width = 2 if len(cells) in (2, 4) else 3
         rows = [[c[k] for c in cells[i:i + width]] for i in range(0, len(cells), width) for k in (0, 1)]
         return {**b, 'rows': [r + [{'inl': []}] * (width - len(r)) for r in rows], 'align': ['c'] * width, 'header_rows': 0, 'note': b.get('rest'), 'widths': [1 / width] * width}
 
     def figure(self, b):
-        b = self.part_rows(b) if b.get('subs') and len(b['subs']) == len(b['images']) > 1 else b
+        b = self.part_rows(b) if b.get('subs') and len(b['subs']) > 1 and sum(sub.get('pictures', 1) for sub in b['subs']) == len(b['images']) else b
         if b.get('rows'):
             self.grid(b, rules=False)
             self.caption(b, 'figure') if b.get('caption') or b.get('num') else self.spacer()
@@ -488,11 +516,15 @@ class DocxWriter(TableWriter):
             return None
         if path.suffix.lower() in ('.png', '.jpg', '.jpeg', '.gif', '.bmp', '.tif', '.tiff'):
             return path
-        out = self.workdir / (path.stem + '-300dpi')
+        out = Path(self.workdir) / f"{path.stem.replace('.', '-')}-{hashlib.md5(str(path).encode()).hexdigest()[:8]}.png"  # two folders may hold pictures of one name
+        if out.is_file():
+            return out
+        if path.suffix.lower() == '.pdf' and pdf_picture(path, out):
+            return out
         tool = shutil.which('pdftoppm')
         if path.suffix.lower() == '.pdf' and tool:
-            subprocess.run([tool, '-r', '300', '-png', '-singlefile', str(path), str(out)], check=True, timeout=60)
-            return out.with_suffix('.png')
+            subprocess.run([tool, '-r', '300', '-png', '-singlefile', str(path), str(out.with_suffix(''))], check=True, timeout=60)
+            return out
         self.report.append(f'{path.name}: Word cannot show this format; convert it to PNG and run again')
         return None
 

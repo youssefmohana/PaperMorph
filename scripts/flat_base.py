@@ -44,6 +44,7 @@ class Ref:
     optional: str = ''                           # what a reference style may leave out
     names: list = field(default_factory=list)    # family names, when known for sure (from .bib)
     fields: dict = field(default_factory=dict)
+    cited_as: str = ''                           # the names a citation prints, when the list was compiled
 
 
 @dataclass
@@ -144,7 +145,7 @@ class Typed:
         word, key = m[1], kind_of(m[1])
         nums = [m[2]] + (re.findall(PART, m[3]) if m[3] else [])
         self.paper.mentions += [(key, number_with_letter(n)) for n in nums]
-        return MARK[key]
+        return MARK[key] + (')' if m[0].endswith(')') and '(' not in m[0] else '')  # '(Section 4)': the bracket belongs to the sentence
 
     def __call__(self, text):
         maths = []
@@ -157,14 +158,14 @@ class Typed:
         if self.superscript:
             text = re.sub(r'(?:(?<=[a-z]{3})|(?<=\w[.,;:)]))' + SUP + r'(\d+(?:\s*[,–-]\s*\d+)*)', lambda m: self.cite(self.by_number(m[1])) if self.by_number(m[1]) else m[0], text)
         plural = r'((?i:Figures|Figs\.?|Tables|Tabs\.|Sections|Secs\.|Equations|Eqs\.?|Appendices|§§))[\s\xa0]*\(?(' + PART + r')\)?((?:\s*(?:,\s*and|,|and|&|to|–|-)\s*\(?' + PART + r'\)?(?!\w|\s*%|\.\d))*)'
-        single = r'((?i:Figure|Fig\.?|Table|Tab\.|Section|Sec\.|Equation|Eq\.?|Appendix|§))[\s\xa0]*\(?(' + PART + r')\)?()'
+        single = r'((?i:Figure|Fig\.?|Table|Tab\.|Section|Sec\.|Equation|Eq\.?|Appendix|§))[\s\xa0]*\(?(' + PART + r')\)?((?:\s*,\s*' + PART + r'(?=[,)]))*)'  # '(Section 6, 7)'
         for _ in range(3 * (EQ_LINK in text)):  # 'Eqs. (2), (3) and (4)'
             text = re.sub(r'((?i:\b(?:equations?|eqs?\b\.?))[^A-Za-z]{0,12}(?:(?:and|to)[^A-Za-z]{0,4})?)' + EQ_LINK, r'\1', text)  # the word before the number names it already
         text = re.sub(r'(?<!\w)(?:' + plural + '|' + single + ')|' + EQ_LINK + '(' + NUM + ')', self.mention, text).replace(EQ_LINK, '')
         one = '\ue130\\d+\ue131'
         text = re.sub('(\ue132\\d+\ue133)[\\s;,]+(?=(?:' + PRE + r'\s+)?' + CITE + ')', r'\1 ', text)  # a note ends the bracket on one side and a part of it on the other
         text = re.sub(f'{one}(?:[\\s,;–-]*(?:and\\s+)?{CITE}{one})*', self.resolve, text)
-        text = re.sub(r'\(((?:' + PRE + r')[\s~]+' + CITE + '(?:, \ue132\\d+\ue133)?)\\)', r'\1', text)  # (see [4]) and [see 4] are the same
+        text = re.sub(r'\(((?:' + PRE + r')[\s~]+' + CITE + '(?:, \ue132\\d+\ue133)?(?:[\\s,;]*(?:' + PRE + r'[\s~]+)?' + CITE + '(?:, \ue132\\d+\ue133)?)*)\\)', r'\1', text)  # (see [4]) and [see 4] are the same
         text = re.sub('\ue132(\\d+)\ue133', lambda m: self.stored[int(m[1])], text)
         return re.sub(MATH + r'(\d+)' + END, lambda m: maths[int(m[1])], text)
 

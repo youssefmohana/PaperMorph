@@ -53,10 +53,17 @@ python scripts/morph.py start my.docx template.pdf -o work   # lock and read the
 python scripts/morph.py check work result/main.tex           # build the pages, compare every word, write a report
 ```
 
+`check` builds the pages and compares the words at the same time.
+
+**Second witness (optional).** `engine/` is a small Rust program that compares the words again with its own reader. Build it once with `cargo build --release --manifest-path engine/Cargo.toml`. Without it, or if Windows refuses to start a program built on your computer, the report says `NOT RUN` and the other checks go on.
+
+**arXiv sources** often come with a `.bbl` file and no `.bib`. The references are then read from the `.bbl`, as they were printed.
+
 ## Tests
 
 ```bash
-for t in tests/test_*.py; do python "$t"; done
+for t in tests/test_*.py; do python "$t" || echo "FAILED $t" & done; wait
+cargo test --manifest-path engine/Cargo.toml   # only if you use the second witness
 ```
 
 All test papers are invented. Please never add a real manuscript.

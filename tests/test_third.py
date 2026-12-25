@@ -1,4 +1,5 @@
 """One test for each fault that the third independent check found. All texts are invented."""
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -37,6 +38,21 @@ def test_citations_with_a_note():
     assert '[Ch. 3]' in out and '[see][]' in out, out
     out, _ = latex_of(made, 'cite')
     assert r'(see~\cite{' in out, out
+
+
+def test_one_typed_bracket_stays_one_bracket():
+    refs = ['Fern, A. (2019). Pumps. J. Gardens, 3(1), 1–9.', 'Moss, B. (2020). Valves. J. Gardens, 4(1), 1–9.']
+    made = paper([para('Old numbers (see Fern, 2019, p. 4; Moss, 2020).')], refs)
+    link_document(made)
+    out, _ = latex_of(made, 'cite')
+    assert re.search(r'\(see~\\cite\[p\. 4\]\{\w+\}, \\cite\{\w+\}\)\.', out), out
+
+
+def test_a_float_of_the_appendix_stays_there():
+    table = {'type': 'table', 'num': '1', 'caption': [t('Losses.')], 'label': 'tab:1', 'rows': [[{'inl': [t('a')]}, {'inl': [t('b')]}]], 'note': [t('Note. c')]}
+    head = {'type': 'heading', 'level': 1, 'inl': [t('Lost')], 'label': 'sec:lost', 'appendix': True}
+    out, _ = latex_of({'kind': 'docx', 'front': [], 'report': [], 'refs': [], 'blocks': [table, head, {**table, 'label': 'tab:2'}]})
+    assert out.count('[tb]') == 1 and out.index('[tb]') < out.index('[!ht]'), out
 
 
 def test_checker_reads_notes_and_raised_citations():

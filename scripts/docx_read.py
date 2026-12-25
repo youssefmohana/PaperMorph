@@ -17,7 +17,7 @@ def unbox(inl):
     return [x for r in inl for x in ([{'t': 'br'}, *unbox(r['inl'])] if r['t'] == 'box' else [r])]
 
 
-HEAD_NUM = re.compile(r'^\s*(\d+(?:\.\d+)*[.)]?|[A-H](?:\.\d+)+[.)]?|[IVX]{2,}[.)]?|[A-Z][.)]|(?:Appendix|APPENDIX) [A-Z][.:]?)\s+(?=\S)')
+HEAD_NUM = re.compile(r'^\s*(\d+(?:\.\d+)*[.)]?|[A-Z](?:\.\d+)+[.)]?|[IVX]{2,}[.)]?|[A-Z][.)]|(?:Appendix|APPENDIX) [A-Z][.:]?)\s+(?=\S)')
 ROLES = [('title', r'^(paper ?)?title$|article ?title|papertitle|^Titre'), ('subtitle', r'subtitle'), ('author', r'author|affiliation|address|e-?mail|correspond'),
          ('abstract', r'abstract|résumé'), ('keywords', r'key ?words|index ?terms|keywords'), ('tabletitle', r'table ?(title|head|caption)'), ('tablenote', r'table ?(note|foot)'),
          ('caption', r'caption|figure ?(title|legend)'), ('reference', r'^references?$|bibliograph|reference ?(item|list|text)|bibitem'), ('code', r'code|listing|verbatim|preformatted'), ('quote', r'quot')]

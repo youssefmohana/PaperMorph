@@ -10,7 +10,7 @@
 |---|---|
 | `heading` | `level` 1-5, `num` (typed number, or null when unnumbered), `label`; `appendix: true` on the first appendix |
 | `para` | `role` (`title`, `author`, `affiliation`, `abstract`, `keywords`, `quote`, ... or null) |
-| `list` | `ordered`, `items`: each `{"inl", "level": 0.., "ordered"}` (nested lists are flat items with a level) |
+| `list` | `ordered`, `items`: each `{"inl", "level": 0.., "ordered"}` (nested lists are flat items with a level); `cont`: true = the item before the inner list goes on, no new number |
 | `table` | `rows` of cells `{"inl", "colspan", "vmerge": "start"/"continue", "align"}`, `header_rows`, `widths` (parts of 1), `align` (`l`, `c`, `r` per column), `caption`, `note` (lines under the table), `num`, `label`, `wide` |
 | `figure` | `images` (paths), `scales` (part of the text width), or `rows` for pictures with labels in a grid; `subs` (caption and label of each part); `caption`, `note`, `num`, `label`, `wide` |
 | `equation` | `latex`, `num`, `label`; lines of one `align` share a `group` and have `row` |

@@ -8,9 +8,11 @@ import unicodedata
 import shutil
 from pathlib import Path
 
-from common import load_json, plain, save_json, slug, walk_inlines
+from common import load_json, plain, printed, save_json, slug, walk_inlines
 from mathconv import CHAR_TO_TEX, TEXT_SPECIAL as SPECIAL, tex_chars
 from refs import MONTHS, cite_text, draft_entry, flat, link_document
+
+LONGEST_WORD = 24  # letters; anything longer, such as a web address, breaks anyway
 
 CHARS = {'“': '``', '”': "''", '„': r'\quotedblbase{}', '‘': '`', '’': "'", '–': '--', '—': '---', '‑': '-', '\xa0': '~', '\u2009': r'\,', '\u202f': r'\,', '\u200b': '', '\xad': r'\-', '…': r'\ldots{}', '\t': ' ', '•': r'\textbullet{}',
          '✓': r'\ding{51}', '✔': r'\ding{52}', '✗': r'\ding{55}', '✘': r'\ding{56}', '×': r'$\times$', '†': r'\dag{}', '‡': r'\ddag{}', '§': r'\S{}', '¶': r'\P{}', '©': r'\textcopyright{}', '®': r'\textregistered{}',
@@ -61,10 +63,15 @@ def esc(s):
     return re.sub(r'(\\text(?:super|sub)script)\{([^{}]*)\}(?=\1\{)', lambda m: m[1] + '{' + m[2] + '\x00', out).replace('\x00\\textsuperscript{', '').replace('\x00\\textsubscript{', '')  # 10⁻³ is one raised group
 
 
+def next_to(before, text):
+    """Two formulas side by side must not become $$, which starts a display."""
+    return before + ('{}' if text.startswith('$') and re.search(r'(?<!\\)\$$', before) else '') + text
+
+
 class LatexWriter:
     def __init__(self, doc, cite='natbib', columns=1):
         self.doc, self.cite, self.columns, self.report = doc, cite, columns, []
-        self.files = {}
+        self.files, self.in_appendix = {}, False
         self.packages = {'graphicx', 'booktabs', 'array'}
 
     # ---- inline
@@ -95,6 +102,9 @@ class LatexWriter:
             who, year = cite_text(next(x for x in self.doc['refs'] if x['key'] == r['keys'][0]), lambda v: re.sub(r'[{}]', '', v))
             shown = {'author': who, 'year': year, 'yearpar': f'({year})'}.get(mode, who + '~')
             return out + esc(shown).replace(r'\textasciitilde{}', '~') + ('\\cite%s{%s}' % (extra, keys) if mode in ('alt', 'textual') else '')
+        if self.cite == 'cite' and r.get('joined'):  # the same typed bracket goes on: (see [4, p. 14], [6])
+            before, close = (out.rstrip()[:-1], ')') if out.rstrip().endswith(')') else (out.rstrip(), '')
+            return before + ', ' + (pre + '~' if pre else '') + '\\cite%s{%s}' % (f'[{post}]' if post else '', keys) + close
         if self.cite == 'cite' and pre:
             return out + '(%s~\\cite%s{%s})' % (pre, f'[{post}]' if post else '', keys)  # this package has no place for 'see' inside the brackets
         if mode == 'named' and self.cite != 'cite':
@@ -107,6 +117,8 @@ class LatexWriter:
         if noun:
             self.report.append(f'citation used as a noun: "{out[-40:].strip()} [{keys}]": with an author-year style \\{cmd["textual"]} reads better')
         text = '\\%s%s{%s}' % (cmd['textual' if mode == 'textual' else 'paren'], extra, keys)
+        if out.endswith('\\\\ '):  # a line break before it: nothing to tie it to
+            return out + text
         if out and out[-1] in ' ~' and mode != 'textual':
             return out.rstrip(' ~') + '~' + text
         return out + ('~' if out and re.search(r'[\w}]$', out) else '') + text
@@ -123,11 +135,11 @@ class LatexWriter:
         for r in straight_quotes(inl):
             kind = r['t']
             if kind == 'text':
-                out += self.formatted(r)
+                out = next_to(out, self.formatted(r))
             elif kind == 'image':
                 out += '\\includegraphics[width=\\linewidth]{figures/%s}' % self.graphic(r['src'])
             elif kind == 'math':
-                out += '$%s$' % r['latex']
+                out = next_to(out, '$%s$' % r['latex'])
             elif kind == 'cite':
                 out = self.citation(r, out)
             elif kind == 'ref':
@@ -169,6 +181,9 @@ class LatexWriter:
                 out.append('  ' * (depth - 1) + '\\begin{%s}' % env)
                 if b.get('start') and depth == 1 and env == 'enumerate' and len(out) == 1:
                     out.append('  \\setcounter{enumi}{%d}' % (b['start'] - 1))
+            if item.get('cont'):  # the item goes on after a list inside it
+                out.append('\n' + '  ' * depth + self.inline(item['inl']))
+                continue
             out.append('  ' * depth + '\\item ' + re.sub(r'^\[', '{[}', self.inline(item['inl'])))
         while open_:
             out.append('  ' * (len(open_) - 1) + '\\end{%s}' % open_.pop())
@@ -199,17 +214,24 @@ class LatexWriter:
     def figure(self, b):
         count = len(b['images']) or max((len(r) for r in b.get('rows') or []), default=1)
         wide = self.columns == 2 and b.get('wide', count > 1)
-        env, width = 'figure*' if wide else 'figure', '\\linewidth' if count == 1 else '%.2f\\linewidth' % (0.96 / min(count, 3))
+        env, width = 'figure*' if wide else 'figure', '\\linewidth' if count == 1 else '%.2f\\linewidth' % (0.96 / self.per_row(count, wide))
         own = b.get('scales') or [None] * len(b['images'])
         lines = ['  \\includegraphics[width=%s]{figures/%s}' % ('%.2f\\linewidth' % s if s and s < 0.98 and (len(own) == 1 or sum(x or 1 for x in own) <= 1) else width, self.graphic(i)) for i, s in zip(b['images'], own)] if not b.get('rows') else self.grid(b, rules=False)
         if not b.get('caption') and not b.get('num'):
             return '\n'.join(['\\begin{center}', *lines, *self.note_line(b), '\\end{center}', ''])
-        if b.get('subs') and len(b['subs']) == len(b['images']) > 1:
+        sizes = [sub.get('pictures', 1) for sub in b.get('subs') or []]
+        if len(b['images']) > 1 and sizes and all(sizes) and sum(sizes) == len(b['images']):
             self.packages.add('subcaption')
-            lines = [self.subfigure(name, sub, '%.2f' % (0.96 / min(count, 3))) for name, sub in zip(b['images'], b['subs'])]
+            starts = [sum(sizes[:k]) for k in range(len(sizes))]
+            per_row = self.per_row(len(sizes), wide)
+            lines = [self.subfigure(b['images'][i:i + n], sub, '%.2f' % (0.96 / per_row)) for i, n, sub in zip(starts, sizes, b['subs'])]
             b = {**b, 'note': b.get('rest')}
         lines[-1] += '\n'.join([''] + self.note_line(b))
-        return '\\begin{%s}[tb]\n  \\centering\n%s\n  \\caption{%s}\n  \\label{%s}\n\\end{%s}\n' % (env, '%\n'.join(lines), self.inline(b['caption']), b['label'], env)
+        return '\\begin{%s}%s\n  \\centering\n%s\n  \\caption{%s}\n  \\label{%s}\n\\end{%s}\n' % (env, self.place(env), self.in_rows(lines, wide) if len(b['images']) > 1 and not b.get('rows') else '%\n'.join(lines), self.inline(b['caption']), b['label'], env)
+
+    def place(self, env):
+        """In the appendix a float stays where it is named: at the top of a page it would stand before its own appendix."""
+        return '[!ht]' if self.in_appendix and not env.endswith('*') else '[tb]'
 
     def appendix_numbers(self):
         """Tables and figures typed as A1, A2 keep these numbers; without this they would count on as 4, 5."""
@@ -221,9 +243,20 @@ class LatexWriter:
                 self.report.append(f'{kind}s of the appendix keep their numbers (A1, ...) through a line after \\appendix; remove it if the template has a rule of its own')
         return out
 
-    def subfigure(self, name, sub, share):
+    @staticmethod
+    def per_row(count, wide):
+        return count if count <= 3 else 4 if count == 4 and wide else 2 if count == 4 else 3
+
+    def in_rows(self, parts, wide):
+        """Without a line break between the rows, pictures side by side would run off the page."""
+        n = self.per_row(len(parts), wide)
+        return '\\par\\smallskip\n'.join('%\n'.join(parts[i:i + n]) for i in range(0, len(parts), n))
+
+    def subfigure(self, names, sub, share):
         label = '\\label{%s}' % sub['label'] if sub.get('label') else ''
-        return '  \\begin{subfigure}[t]{%s\\linewidth}\\centering\n    \\includegraphics[width=\\linewidth]{figures/%s}\n    \\caption{%s}%s\n  \\end{subfigure}' % (share, self.graphic(name), self.inline(sub['inl']), label)
+        width = '\\linewidth' if len(names) == 1 else '%.2f\\linewidth' % (0.98 / len(names))
+        pictures = '%\n'.join('    \\includegraphics[width=%s]{figures/%s}' % (width, self.graphic(n)) for n in names)
+        return '  \\begin{subfigure}[t]{%s\\linewidth}\\centering\n%s\n    \\caption{%s}%s\n  \\end{subfigure}' % (share, pictures, self.inline(sub['inl']), label)
 
     def graphic(self, path):
         """File name inside figures/; two different pictures with the same name stay apart."""
@@ -264,9 +297,23 @@ class LatexWriter:
                 col += c.get('colspan', 1)
         return spans
 
+    @staticmethod
+    def shares(rows, ncols):
+        """Column shares when the paper gives none: equal, but a column whose longest word is above the average gets more, or that word would run into the next column."""
+        longest = [1] * ncols
+        for row in rows:
+            col = 0
+            for c in row:
+                words = printed(c['inl']).split()
+                if c.get('colspan', 1) == 1 and col < ncols:
+                    longest[col] = max([longest[col], *(min(len(w), LONGEST_WORD) for w in words)])
+                col += c.get('colspan', 1)
+        average = sum(longest) / ncols
+        return [max(n, average) for n in longest]
+
     def grid(self, b, rules=True):
         ncols = max((sum(c.get('colspan', 1) for c in r) for r in b['rows']), default=1) or 1
-        widths = b.get('widths') if len(b.get('widths') or []) == ncols and all(b['widths']) else [1 / ncols] * ncols
+        widths = b.get('widths') if len(b.get('widths') or []) == ncols and all(b['widths']) else self.shares(b['rows'], ncols)
         total = sum(widths)
         side = {'r': 'raggedleft', 'c': 'centering'}
         cols = ''.join('\n    >{\\%s\\arraybackslash}p{\\dimexpr %.3f\\linewidth-2\\tabcolsep\\relax}' % (side.get(k, 'raggedright'), w / total) for w, k in zip(widths, (b.get('align') or []) + ['l'] * ncols))
@@ -289,10 +336,10 @@ class LatexWriter:
     def table(self, b):
         ncols = max((sum(c.get('colspan', 1) for c in r) for r in b['rows']), default=1)
         env = 'table*' if self.columns == 2 and ncols > 3 else 'table'
-        note = ['  \\par\\raggedright ' + self.inline(b['note'])] if b.get('note') else []
+        note = ['  \\par\\smallskip\\raggedright ' + self.inline(b['note'])] if b.get('note') else []
         if not b.get('caption') and not b.get('num'):  # a table without a caption must not take a number
             return '\n'.join(['\\begin{center}', *self.grid(b), *note, '\\end{center}', ''])
-        return '\n'.join(['\\begin{%s}[tb]' % env, *(['  \\ContinuedFloat'] if b.get('continued') else []), '  \\caption{%s}' % self.inline(b['caption']), '  \\label{%s}' % b['label'], *self.grid(b), *note, '\\end{%s}' % env, ''])
+        return '\n'.join(['\\begin{%s}%s' % (env, self.place(env)), *(['  \\ContinuedFloat'] if b.get('continued') else []), '  \\caption{%s}' % self.inline(b['caption']), '  \\label{%s}' % b['label'], *self.grid(b), *note, '\\end{%s}' % env, ''])
 
     def para(self, b):
         if b.get('role') == 'code':
@@ -307,6 +354,7 @@ class LatexWriter:
         return '\\begin{verbatim}\n%s\n\\end{verbatim}\n' % text
 
     def block(self, b):
+        self.in_appendix = self.in_appendix or bool(b.get('appendix'))
         return getattr(self, b['type'])(b)
 
     # ---- files
@@ -415,13 +463,17 @@ def typed(raw):
 
 def draft_refs(refs):
     """References typed in a thebibliography have no fields yet."""
-    return [{**draft_entry(r['n'], r['inl'], set()), 'key': r['key']} if not r['fields'] and r.get('inl') else r for r in refs]
+    return [{**draft_entry(r['n'], r['inl'], set()), **{k: r[k] for k in ('key', 'inl', 'cited_as') if k in r}} if not r['fields'] and r.get('inl') else r for r in refs]
+
+
+def natbib_label(r):
+    return '[%s(%s)]' % tuple(map(esc, r['cited_as'])) if r.get('cited_as') else ''
 
 
 def verbatim_bibliography(writer, refs):
-    if any(not r.get('raw') for r in refs):
+    if any(not (r.get('raw') or r.get('inl')) for r in refs):
         raise SystemExit('--bib verbatim needs references that were typed in the paper; these come from a .bib file: use --bib bib')
-    items = ['\\bibitem{%s} %s' % (r['key'], esc(r['raw'])) for r in refs]
+    items = ['\\bibitem%s{%s} %s' % (natbib_label(r) if writer.cite == 'natbib' else '', r['key'], writer.inline(r['inl']) if r.get('inl') and writer.doc.get('kind') == 'tex' else esc(r['raw'])) for r in refs]
     return '\\begin{thebibliography}{%d}\n%s\n\\end{thebibliography}\n' % (len(refs), '\n'.join(items))
 
 
@@ -443,13 +495,15 @@ def main():
     ap.add_argument('-o', '--out', required=True)
     ap.add_argument('--cite', choices=CITE, default='natbib')
     ap.add_argument('--columns', type=int, default=1, choices=(1, 2))
-    ap.add_argument('--bib', choices=('bib', 'verbatim'), default='bib')
+    ap.add_argument('--bib', choices=('bib', 'verbatim'), help='default: verbatim for a LaTeX paper whose list is typed or compiled (.bbl), else bib')
     ap.add_argument('--spec', help='spec JSON from inspect_template.py: also write preamble.tex')
     a = ap.parse_args()
     if Path(a.out).exists() and any(Path(a.out).iterdir()):
         raise SystemExit(f'{a.out} is not empty; choose a new folder so nothing is overwritten (copy the template files in afterwards)')
     doc = load_json(a.paper)
     doc = link_document(doc) if doc['kind'] == 'docx' else doc
+    printed = doc['kind'] == 'tex' and any(r.get('inl') for r in doc['refs'])
+    a.bib = a.bib or ('verbatim' if printed else 'bib')
     doc = {**doc, 'refs': draft_refs(doc['refs'])}
     writer = LatexWriter(doc, a.cite, a.columns)
     parts, out = writer.write(a.out), Path(a.out)

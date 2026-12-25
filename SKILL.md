@@ -69,7 +69,11 @@ For a long paper (more than about 12 pages or 6 tables) give the finishing work 
 ```bash
 python SKILL/scripts/morph.py check WORK RESULT --allow WORK/allow.txt     # leave out --allow while there is no such file
 ```
-Every run builds the pages new (`WORK/pages-1`, `pages-2`, ...), compares every word, reference, citation, number and count with the locked paper, and writes `WORK/check-N.md`. It uses `render.py`, `check_text.py` and `check_parts.py`, which also work alone (`--help`). If the paper cites with raised numbers, add `--superscript-cites`. Both read the files themselves, not `paper.json`, so they also catch faults of the converter. Exit code 0 means no difference.
+Every run builds the pages new (`WORK/pages-1`, `pages-2`, ...), compares every word, reference, citation, number and count with the locked paper, and writes `WORK/check-N.md`. It uses `render.py`, `check_text.py` and `check_parts.py`, which also work alone (`--help`). If the paper cites with raised numbers, add `--superscript-cites`. Both read the files themselves, not `paper.json`, so they also catch faults of the converter. Exit code 0 means no difference. The pages and the comparisons run at the same time.
+
+The report ends with the **second witness**, a separate Rust program in `engine/` that reads the words in its own way. Its lines are hints: look at each one, they do not change the verdict. `NOT RUN` means that only one program compared the words; say so in the answer, and never work around a computer that refuses to start it.
+
+A LaTeX paper without its `.bib` is read from the `.bbl` (a note says so): compare the references with the paper's PDF.
 
 Every reported line is either fixed or explained by the template (for example the word "Abstract" that the class prints itself). Put explained lines in `WORK/allow.txt` and pass it with `--allow` (`check_parts.py` has no such list: explain its lines in the answer):
 ```

@@ -21,12 +21,13 @@ from flatten import CITE, END, MARK, MATH, STRUCK, SUB, SUP, Block, flatten
 
 SAME = {'“': '"', '”': '"', '„': '"', '’': "'", '‘': "'", '–': '-', '—': '-', '−': '-', '‑': '-', '‐': '-', '∗': '*', '⋯': '...', '•': '', '·': '⋅', '\u2061': '', '\u200b': '', '\xad': '', '\ufeff': '', '∣': '|', '‖': '|', 'ϵ': 'ε', 'ϕ': 'φ', 'μ': 'µ', '✔': '✓', '✘': '✗', '∅': '⌀', '⟨': '<', '⟩': '>', '∖': '\\', '⁄': '/'}
 HARD, SOFT = '\ue120', '\ue121'  # block borders inside a joined stretch; SOFT beside an equation
-HEAD_NUM = re.compile(r'^\s*(?:(?:\d+(?:\.\d+)*|[IVXLC]+|[A-H])[.)]\s+(?=\S)|(?:\d{1,2}(?:\.\d+)*|[A-H](?:\.\d+)+|[IVX]{2,}|(?:Appendix|APPENDIX)\s+[A-H][.:]?)\s+(?=[A-ZÀ-ÖØ-ÞĀ-Ž]))')
+HEAD_NUM = re.compile(r'^\s*(?:(?:\d+(?:\.\d+)*|[IVXLC]+|[A-H])[.)]\s+(?=\S)|(?:\d{1,2}(?:\.\d+)*|[A-Z](?:\.\d+)+|[IVX]{2,}|(?:Appendix|APPENDIX)\s+[A-Z][.:]?)\s+(?=[A-ZÀ-ÖØ-ÞĀ-Ž]))')
 LIST_NUM = re.compile(r'^\s*(?:\(?(?:\d{1,2}|[a-z]|[ivx]+)[.)]|[•●▪◦–*-])\s+(?=\S)')
 LABEL = re.compile(r'^\s*(?:abstract|key\s?words(?: and phrases)?|index terms)\s*(?:[-—–:.]+\s*|$)', re.I)
 RAISED = str.maketrans('⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱ', '0123456789+-=()ni')
 SHOW = {CITE: '[cite]', SUP: '^', SUB: '_', STRUCK: '[struck out]', HARD: ' | ', SOFT: ' ', **{v: f'[{k} no.]' for k, v in MARK.items()}}
 MARKS = ''.join(MARK.values())
+LONG_STRETCH = 3000  # tokens; above it an exact shortest comparison takes minutes
 
 
 def norm(s):
@@ -52,6 +53,7 @@ class Line(str):
         found = ''
         if kind in ('par', 'heading', 'title', 'abstract'):
             text = LABEL.sub('', text)
+            text = re.sub('^' + MARK['sec'] + r'[.:]\s+', '', text) if kind == 'heading' else text  # a typed 'Appendix B: Data' reads like a reference
             short = kind in ('heading', 'title') or len(text) < 120 and text.rstrip()[-1:] not in '.;,:'
             m = short and HEAD_NUM.match(text) or LIST_NUM.match(text)
             found, text = (m[0].strip(), text[m.end():]) if m else ('', text)
@@ -108,8 +110,9 @@ def harmless(old, new, after_old, after_new, at_lead, names):
     if '' in (a.strip(HARD + ' '), b.strip(HARD + ' ')) and re.fullmatch(r'\s*\(?[a-h]\)\s*', (a + b).replace(HARD, ' ')):
         return f'the letter {readable(a + b)} of a part of a figure is printed on one side only'
     typed = r'\(?(?:\d+(?:\.\d+)*|[A-Z](?:\.\d+)*|[IVX]+)\)?'
+    listed = typed + r'(?:(?:\s|,|and|to|–|-)*' + typed + ')*'  # '(7) and (8)'
     for x, y in ((a, b), (b, a)):
-        if y and re.fullmatch(f'[{MARKS}]', y) and (re.fullmatch(typed, x) or x and x in MARKS and MARK['?'] in (x, y)):
+        if y and re.fullmatch(f'[{MARKS}]', y) and (re.fullmatch(typed if y != MARK['?'] else listed, x) or x and x in MARKS and MARK['?'] in (x, y)):
             return ''
     for x, after in ((b, after_new), (a, after_old)):
         x = x.strip()
@@ -118,16 +121,25 @@ def harmless(old, new, after_old, after_new, at_lead, names):
     return None
 
 
+def block_spans(owner):
+    """{block: (its first token, its last token)}"""
+    out = {}
+    for t, k in enumerate(owner):
+        if k is not None:
+            out[k] = (out.get(k, (t,))[0], t)
+    return out
+
+
 def pair(A, B, names, allow, problems, extras, notes):
     """Compare two stretches of blocks that stand at the same place."""
     (ta, oa, la), (tb, ob, lb) = join(A), join(B)
-    ops = difflib.SequenceMatcher(None, ta, tb, autojunk=False).get_opcodes()
+    ops = difflib.SequenceMatcher(None, ta, tb, autojunk=len(ta) + len(tb) > LONG_STRETCH).get_opcodes()  # still every difference, but not always in the shortest form
     same = sum(o[2] - o[1] for o in ops if o[0] == 'equal')
     if A and B and same < 0.35 * min(len(ta), len(tb)):  # not the same text at all
         problems += [('MISSING', x.raw, []) for x in A if x not in allow]
         extras += [x.raw for x in B if x not in allow]
         return
-    found = {}
+    found, spans = {}, (block_spans(oa), block_spans(ob))
     for tag, a, b, c, d in ops:
         if tag == 'equal':
             continue
@@ -141,15 +153,14 @@ def pair(A, B, names, allow, problems, extras, notes):
         accepted = lambda t: not ''.join(t).strip(HARD + SOFT + ' ') or key(t) in allow
         if (key(old), key(new)) in allow or allow and accepted(old) and accepted(new):
             continue
-        whole = lambda lines, own, i, j: [k for k in range(len(lines)) if own.count(k) and all(i <= t < j for t, o in enumerate(own) if o == k)]
-        gone, came = whole(A, oa, a, b), whole(B, ob, c, d)
+        gone, came = ([k for k, (first, last) in span.items() if i <= first and last < j] for span, i, j in ((spans[0], a, b), (spans[1], c, d)))
         if gone and not key(new):
             problems += [('MISSING', A[k].raw, []) for k in gone if A[k] not in allow]
             continue
         if came and not key(old):
             extras += [B[k].raw for k in came if B[k] not in allow]
             continue
-        near = next((o for o in oa[a:] + oa[:a][::-1] if o is not None), None)
+        near = next((oa[i] for i in (*range(a, len(oa)), *range(a - 1, -1, -1)) if oa[i] is not None), None)
         found.setdefault(near, []).append(shown)
     problems += [('CHANGED', A[k].raw if k is not None else '', diffs) for k, diffs in found.items()]
 
@@ -157,7 +168,7 @@ def pair(A, B, names, allow, problems, extras, notes):
 def without_letters(side, other):
     """'A Proof' is the first appendix when the other side has a heading 'Proof', whose letter is not typed there."""
     heads = {x for x in other if x.title}
-    bare = lambda x: x.title and x not in heads and re.match(r'[A-H] (?=\S)', x) and x[2:] in heads
+    bare = lambda x: x.title and x not in heads and re.match(r'[A-Z] (?=\S)', x) and x[2:] in heads
     return [Line(Block(x[2:], 'heading:' + x.what)) if bare(x) else x for x in side]
 
 
@@ -196,6 +207,8 @@ def compare(source, result, allow=frozenset(), names=frozenset(), notes=None):
     """Return (problems, extras): (kind, original text, differences) and the texts that only the result has."""
     A, B = ([x for x in map(Line, side) if x] for side in (source, result))
     A, B = (without_letters(x, y) for x, y in ((A, B), (B, A)))
+    keywords = {x for x in A + B if x.what == 'keywords' and x in A and x in B}  # before or after the abstract is the template's choice
+    A, B = ([x for x in side if x not in keywords] for side in (A, B))
     problems, extras, notes = caption_order(A, B), [], notes if notes is not None else []
     every = difflib.SequenceMatcher(None, A, B, autojunk=False).get_opcodes()
     same = [(A[o[1] + k], B[o[3] + k]) for o in every if o[0] == 'equal' for k in range(o[2] - o[1])]
@@ -227,9 +240,13 @@ def title_block(old, new, allow):
     at = lambda x: next((k for k, y in enumerate(here) if k and x[:60] in y), None)  # a label such as 'Summary.' may stand before it
     start = next(((i, at(x)) for i, x in enumerate(map(Line, old[:40])) if i and len(x) > 60 and at(x)), (1, 1))  # the first long text that both have ends the title block
     ends = [min(k, title_end(s) or k) if k > 1 else title_end(s) or 1 for s, k in zip((old, new), start)]
-    (a, rest_a), (b, rest_b) = ((s[1:k], s[:1] + s[k:]) for s, k in zip((old, new), ends))
+    sure = [title_end(s) for s in (old, new)]
+    if all(sure) and Line(old[sure[0]])[:60] == Line(new[sure[1]])[:60]:  # both go on with the same abstract: a long address does not end the block
+        ends = sure
+    keywords = lambda x: getattr(x, 'what', '') == 'keywords'  # they may stand before or after the abstract
+    (a, rest_a), (b, rest_b) = (([x for x in s[1:k] if not keywords(x)], s[:1] + [x for x in s[1:k] if keywords(x)] + s[k:]) for s, k in zip((old, new), ends))
     skip = {'and', 'corresponding', 'author', 'authors', 'e', 'mail', 'email'} | {w for x in allow if isinstance(x, str) for w in x.split()}
-    found = lambda x: re.findall(r'[^\W\d_][\w\'-]*|\d{2,}', norm(re.sub(SUP + r'\w+', ' ', x)))
+    found = lambda x: re.findall(r'[^\W\d_](?:[^\W\d_]|[\'-])*|\d{2,}', norm(re.sub(SUP + r'(?:[\d,*]+|[a-z]\b)', ' ', x)))
     words = lambda blocks: list(dict.fromkeys(w for x in blocks for w in found(x)))
     wa, wb = words(a), words(b)
     total = [Counter(w for x in side for w in found(x)) for side in (old, new)]  # a name may move to another place, but it must not get lost
@@ -243,13 +260,31 @@ def as_marks(text):
     return re.sub(r'\s*\|\s*', HARD, text) if text.strip() != '|' else HARD
 
 
+def shorten(text, limit=400):
+    return text if len(text) <= limit else text[:limit] + ' [... cut]'
+
+
+def as_printed(old, new):
+    """A line of the report is accepted only as a whole, in the words it was printed with."""
+    return ('printed', *(re.sub(r'\s+', ' ', x.replace("\\'", "'")).strip() for x in (old, new)))
+
+
+def without_accepted(problems, allow):
+    """Take the accepted differences out; a problem without any left is gone."""
+    out = []
+    for kind, raw, diffs in problems:
+        left = [d for d in diffs if as_printed(*d) not in allow]
+        out += [(kind, raw, left)] if left or not diffs else []
+    return out
+
+
 def read_allow(path):
     out = set()
     for line in Path(path).read_text(encoding='utf-8-sig').splitlines() if path else []:
         text = line.split(' # ')[0].strip()
         if '=>' in text:
             old, new = text.split('=>', 1)
-            out.add((norm(as_marks(old)), norm(as_marks(new))))
+            out |= {(norm(as_marks(old)), norm(as_marks(new))), as_printed(old, new)}
         elif text and not re.search(r'\w', text):
             raise SystemExit(f'{path}: the line "{text}" would accept every lost sign of this kind; write  old words => new words  instead')
         elif text:
@@ -262,7 +297,8 @@ def cited_names(*papers):
     out = set()
     for r in (r for p in papers for r in p.refs.values() if r.names):
         n = r.names
-        out |= {norm(x) for x in ([n[0]] if len(n) == 1 else [f'{n[0]} and {n[1]}', f'{n[0]} & {n[1]}'] if len(n) == 2 else [f'{n[0]} et al.'])}
+        out |= {norm(r.cited_as)} if r.cited_as else set()
+        out |= {norm(x) for x in ([n[0]] if len(n) == 1 else [f'{n[0]} and {n[1]}', f'{n[0]} & {n[1]}'] if len(n) == 2 and n[1] != 'others' else [f'{n[0]} et al.'])}
     return out
 
 
@@ -285,13 +321,14 @@ def main():
     problems, extras = compare(source, result, allow, cited_names(old, new), notes)
     if lost or added:
         problems.insert(0, ('CHANGED', 'title block (authors, affiliations)', [(' '.join(lost), ' '.join(added))]))
+    problems = without_accepted(problems, allow)
     strange = sorted('\\' + k for k in {**old.unknown, **new.unknown} if old.unknown[k] != new.unknown[k] and '\\' + k not in allow)
     for n in dict.fromkeys(NOTES + notes):
         print('note:', n)
     for kind, raw, diffs in problems[:a.max]:
         print(f'{kind}: {raw[:150]}')
         for before, after in diffs[:8]:
-            print(f'      original {before[:80]!r} -> result {after[:80]!r}')
+            print(f'      original {shorten(before)!r} -> result {shorten(after)!r}')
     for e in extras[:a.max]:
         print(f'ADDED: {e[:160]}')
     hidden = max(0, len(problems) - a.max) + max(0, len(extras) - a.max)

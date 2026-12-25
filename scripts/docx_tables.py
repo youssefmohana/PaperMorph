@@ -7,7 +7,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Emu, Pt
 
-from common import plain
+from common import plain, printed
 
 
 class TableWriter:
@@ -85,7 +85,7 @@ class TableWriter:
             col = 0
             for c in r:
                 if c.get('colspan', 1) == 1 and col < ncols:
-                    out[col].append(''.join(self.cite(x) if x['t'] == 'cite' else plain([x]) for x in c['inl']))
+                    out[col].append(''.join(self.cite(x) if x['t'] == 'cite' else printed([x]) for x in c['inl']))
                 col += c.get('colspan', 1)
         return out
 

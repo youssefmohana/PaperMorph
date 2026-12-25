@@ -10,7 +10,7 @@ python SKILL/scripts/write_latex.py WORK/paper.json -o OUT --cite natbib --colum
 |---|---|
 | `--cite` | `natbib` (`\citep/\citet`), `biblatex` (`\autocite/\textcite`) or `cite` (`\cite` only) - which commands the template defines, not only which package it loads: search its class, `.cbx` and sample for `\citet`/`\textcite`. A biblatex style may offer the natbib commands (`acmauthoryear`, used by JAIR, does): then take `natbib` and let the template's own preamble load biblatex. `biblatex` also writes web pages as `@online` with `urldate` |
 | `--columns 2` | for two-column templates: wide tables become `table*` |
-| `--bib verbatim` | writes `thebibliography` with the references exactly as typed; for templates that allow it or when the author wants no change of style. Only for papers whose references were typed; a paper with a `.bib` keeps it |
+| `--bib` | leave it out to let the paper decide: a typed list or one read from a `.bbl` is written as `verbatim`, everything else as `references.bib`. `--bib verbatim` writes `thebibliography` with the references exactly as typed; for templates that allow it or when the author wants no change of style. Only for papers whose references were typed; a paper with a `.bib` keeps it |
 | `--spec spec.json` | template is only a PDF: also writes `preamble.tex` with the measured page |
 
 OUT must be new or empty; nothing is overwritten. You get `front.tex` (title, authors, abstract, keywords as plain text), `sections/*.tex`, `references.bib`, `figures/` and a list of packages.

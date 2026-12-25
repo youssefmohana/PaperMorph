@@ -14,7 +14,7 @@ from docx.oxml import parse_xml  # noqa: E402
 
 import inspect_template  # noqa: E402
 
-from check_text import compare, read_allow  # noqa: E402
+from check_text import CITE, HARD, norm, compare, read_allow  # noqa: E402
 from common import W, plain, save_json, text_run as t  # noqa: E402
 from docx_read import single_romans  # noqa: E402
 from flatten import flatten  # noqa: E402
@@ -273,7 +273,8 @@ def test_lost_author_is_seen_although_the_name_is_in_the_text():
 def test_allow_list_reads_the_marks_of_the_report():
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / 'a.txt').write_text('(2020) => [cite]\n, => |\n', encoding='utf-8')
-        assert len(read_allow(Path(tmp) / 'a.txt')) == 2
+        allow = read_allow(Path(tmp) / 'a.txt')
+        assert (norm('(2020)'), norm(CITE)) in allow and (norm(','), norm(HARD)) in allow, allow
         (Path(tmp) / 'b.txt').write_text(',\n', encoding='utf-8')
         try:
             read_allow(Path(tmp) / 'b.txt')

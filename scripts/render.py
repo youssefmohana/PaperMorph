@@ -35,8 +35,9 @@ def build_tex(tex, engine):
     if not shutil.which(engine):
         raise SystemExit(f'{engine} is not installed: compile on Overleaf, or install TeX Live / MiKTeX')
     cwd, stem = tex.parent, tex.stem
-    compile_once = lambda: run([engine, '-interaction=nonstopmode', '-no-shell-escape', tex.name], cwd)
-    compile_once()
+    draft = '-no-pdf' if engine == 'xelatex' else '-draftmode'  # the first passes only collect numbers: no pictures, no PDF
+    compile_once = lambda *options: run([engine, '-interaction=nonstopmode', '-no-shell-escape', *options, tex.name], cwd)
+    compile_once(draft)
     log_path, aux = cwd / f'{stem}.log', cwd / f'{stem}.aux'
     if not log_path.is_file():
         raise SystemExit('LaTeX did not start; run it by hand to see why')
@@ -44,10 +45,18 @@ def build_tex(tex, engine):
         bibliography_tool(['biber', stem], cwd)
     elif aux.is_file() and '\\bibdata' in aux.read_text(encoding='utf-8', errors='replace'):
         bibliography_tool(['bibtex', stem], cwd)
-    for _ in range(4):
+    numbers = lambda: [p.read_bytes() for p in sorted(cwd.rglob('*')) if p.suffix in ('.aux', '.toc', '.lof', '.lot', '.out')]
+    before = None
+    for _ in range(3):  # pictures are only needed once the numbers stand still
+        before = numbers()
+        compile_once(draft)
+        if numbers() == before:
+            break
+    for _ in range(2):
+        before = numbers()
         compile_once()
         log = log_path.read_text(encoding='utf-8', errors='replace')
-        if not re.search(r'Rerun to get|undefined references|rerun LaTeX|may have changed', log):
+        if numbers() == before and not re.search(r'Rerun to get|rerun LaTeX', log):  # another pass would print the same; a label that does not exist stays unknown
             break
     report_log(log)
     return cwd / f'{stem}.pdf'
@@ -65,6 +74,8 @@ def report_log(log):
     flat = re.sub(r'(?<=.{79})\n', '', log)
     kinds = {'ERROR': r'^! .*(?:\n(?!! ).*){0,12}?\nl\.\d+.*|^! .*', 'UNDEFINED': r"^(?:LaTeX|Package \w+) Warning: .*undefined.*", 'MISSING CHARACTER': r'^Missing character.*',
              'TOO LARGE': r'^LaTeX Warning: Float too large.*', 'DUPLICATE LABEL': r'^LaTeX Warning: Label .* multiply defined.*'}
+    if re.search(r'\.\d*pk>', flat):
+        print('ROUGH FONTS: the PDF holds bitmap letters, which look rough and cannot be searched; install the font package cm-super (ask first), or compile on Overleaf')
     clean = True
     for kind, pattern in kinds.items():
         hits = list(dict.fromkeys(m[0].split('\n')[0][:160] + (' -> ' + m[0].split('\n')[-1][:120] if '\nl.' in m[0] else '') for m in re.finditer(pattern, flat, re.M)))
@@ -95,17 +106,25 @@ def docx_to_pdf(path, out):
 
 
 def page_images(pdf, out, dpi):
-    tool = shutil.which('pdftoppm')
-    if tool:
-        run([tool, '-r', str(dpi), '-png', str(pdf), str(out / 'page')])
-        return sorted(out.glob('page-*.png'))
+    """pypdfium2 comes first: it is about five times faster, because it opens the file only once."""
     try:
         import pypdfium2
     except ImportError:
-        raise SystemExit('no page images: needs pdftoppm (poppler / TeX) or the Python package pypdfium2')
+        return images_by_poppler(pdf, out, dpi)
     doc = pypdfium2.PdfDocument(str(pdf))
-    for i, page in enumerate(doc, 1):
-        page.render(scale=dpi / 72).to_pil().save(out / f'page-{i:02d}.png')
+    try:
+        for i, page in enumerate(doc, 1):
+            page.render(scale=dpi / 72).to_pil().save(out / f'page-{i:0{max(2, len(str(len(doc))))}d}.png')
+    finally:
+        doc.close()
+    return sorted(out.glob('page-*.png'))
+
+
+def images_by_poppler(pdf, out, dpi):
+    tool = shutil.which('pdftoppm')
+    if not tool:
+        raise SystemExit('no page images: needs the Python package pypdfium2 or pdftoppm (poppler / TeX)')
+    run([tool, '-r', str(dpi), '-png', str(pdf), str(out / 'page')])
     return sorted(out.glob('page-*.png'))
 
 
@@ -141,9 +160,9 @@ def main():
     pdf = build_tex(build_copy(path, out), a.engine) if kind == '.tex' else path if kind == '.pdf' else docx_to_pdf(path, out)
     if not pdf.is_file():
         raise SystemExit('no PDF was made: fix the errors above')
-    pages = page_images(pdf, out, a.dpi)
     if kind == '.tex':
-        print('aux:', pdf.with_suffix('.aux'), '(for check_parts.py)')
+        print('aux:', pdf.with_suffix('.aux'), '(for check_parts.py)', flush=True)  # morph.py starts the check of the parts at this line
+    pages = page_images(pdf, out, a.dpi)
     print('pdf:', pdf, '\npages:', len(pages), '\nlook at:', *contact_sheets(pages, out) or pages, sep='\n  ')
 
 

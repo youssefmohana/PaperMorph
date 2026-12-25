@@ -292,7 +292,7 @@ def link_author_year(run, refs):
                 if cites and not pre and not cites[-1]['post']:  # one bracket holds all of them
                     cites[-1] = {**cites[-1], 'keys': cites[-1]['keys'] + keys, 'post': post}
                 else:  # LaTeX allows one note for a bracket: 'see A, p. 4; B' becomes two brackets
-                    cites.append({'t': 'cite', 'keys': keys, 'mode': 'paren', 'raw': m[0], 'pre': pre, 'post': post})
+                    cites.append({'t': 'cite', 'keys': keys, 'mode': 'paren', 'raw': m[0], 'pre': pre, 'post': post, **({'joined': True} if cites else {})})
             return [x for k, c in enumerate(cites) for x in ([text_run(' ')] if k else []) + [c]]
         keys = [find(re.sub(r"['’]s$", '', m[2]), y) for y in re.findall(r'\d{4}[a-z]?', m[4])]
         return [text_run(m[2] + m[3]), {'t': 'cite', 'keys': keys, 'mode': 'named', 'raw': f'({m[4]})', 'pre': '', 'post': m[5] or ''}] if all(keys) else None  # the typed names stay as they are
@@ -532,6 +532,8 @@ def format_reference(entry, style, clean):
 
 def cite_text(entry, clean):
     """('Smith et al.', '2020') for author-year citations."""
+    if entry.get('cited_as'):  # the label that LaTeX printed for a compiled reference
+        return tuple(entry['cited_as'])
     f = entry['fields']
     names = [n.strip() for n in re.split(r'\s+and\s+', f.get('author') or f.get('editor') or clean(f.get('title', entry['key']))[:30]) if n.strip()]
     last = [re.sub(r'\s+(?:Jr|Sr|I{2,3}|IV)\.?$', '', clean(person_parts(n)[0])) for n in names]  # a citation leaves out 'Jr.'

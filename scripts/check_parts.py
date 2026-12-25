@@ -52,7 +52,7 @@ def places(ref):
         s = ref.text
         get = lambda p: (re.search(p, s) or [None, None])[1]
         both = re.search(r'(?<![\w.])(\d+)\s*\((\d+(?:[-–]\d+)?)\)', s)
-        found = {'volume': get(r'\bvol\.?\s*(\w+)') or (both and both[1]), 'number': get(r'\bno\.?\s*(\d\w*)') or (both and both[2]), 'pages': get(r'\bpp?\.?\s*(\w?\d+(?:\s*[-–]+\s*\w?\d+)?)')}
+        found = {'volume': get(r'\bvol\.?\s*(\w+(?:/\d+\.\d+)?)') or (both and both[1]), 'number': get(r'\bno\.?\s*(\d\w*)') or (both and both[2]), 'pages': get(r'\bpp?\.?\s*(\w?\d+(?:\s*[-–]+\s*\w?\d+)?)')}
         found['number'] = None if re.search(r'art(?:icle)?\.?\s*no', s, re.I) else found['number']
     return {k: re.sub(r'\W+', '-', v) for k, v in found.items() if v}
 
@@ -60,13 +60,18 @@ def places(ref):
 def author_order(a, b):
     """True when the names known from one side stand in another order on the other side."""
     known, typed = (a, b) if a.names else (b, a)
-    if not known.names:
+    if not known.names or fold(a.text) == fold(b.text):
         return False
     if typed.names:
         return [fold(n) for n in typed.names] != [fold(n) for n in known.names] and sorted(map(fold, typed.names)) == sorted(map(fold, known.names))
-    at = [fold(typed.text).find(fold(n)) for n in known.names]
-    at = [x for x in at if x >= 0]
-    return at != sorted(at)
+    text, at = fold(typed.text), 0
+    for name in map(fold, known.names):  # one after the other: two authors may share a surname
+        found = re.compile(r'(?<!\w)%s(?!\w)' % re.escape(name))
+        here = found.search(text, at)
+        if not here and found.search(text):
+            return True
+        at = here.end() if here else at
+    return False
 
 
 def author_details(a, b):

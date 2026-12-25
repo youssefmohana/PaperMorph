@@ -227,7 +227,7 @@ def test_printed_references_lose_nothing_and_invent_nothing():
 def test_citations_and_references_keep_their_words():
     d = tex(r'\section{S}\label{s} Pumps \citep[see][p.~5]{k} in \autoref{s} by \citeyear{k}. \bibliography{r}', {'r.bib': '@book{k, author={Marrow, Tom}, title={T}, year=2019}'})
     out, _ = latex_of(d)
-    assert '\\citep[see][p.~5]{k}' in out and 'Section~\\ref{s}' in out and '\\citeyear{k}' in out, out
+    assert '\\citep[see][p.~5]{k}' in out and 'section~\\ref{s}' in out and '\\citeyear{k}' in out, out
 
 
 def test_nothing_can_break_out_of_an_argument():

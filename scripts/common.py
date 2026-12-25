@@ -164,6 +164,11 @@ def drop_prefix(inl, n):
     return strip_inl(out)
 
 
+def printed(inl):
+    """Text about as long as it is on paper: '\\pm_{0.4}' is one sign and three figures. For measuring only."""
+    return ''.join(re.sub(r'[{}^_]', '', re.sub(r'\\[A-Za-z]+', 'x', r['latex'])) if r['t'] == 'math' else plain([r]) for r in inl)
+
+
 def plain(inl):
     """Plain text of an inline list."""
     parts = []
