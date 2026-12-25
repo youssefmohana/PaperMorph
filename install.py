@@ -17,7 +17,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 NAME = 'papermorph'
 FOLDERS = {'claude': '.claude/skills', 'codex': '.agents/skills'}
-PARTS = ('SKILL.md', 'README.md', 'requirements.txt', 'agents', 'references', 'scripts', 'engine/Cargo.toml', 'engine/Cargo.lock', 'engine/src')
+PARTS = ('SKILL.md', 'README.md', 'requirements.txt', 'agents', 'references', 'scripts', 'assets/logo.svg', 'engine/Cargo.toml', 'engine/Cargo.lock', 'engine/src')
 MAX_DESCRIPTION = 1024  # claude.ai refuses a longer one
 
 

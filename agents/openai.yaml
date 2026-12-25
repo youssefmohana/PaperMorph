@@ -1,6 +1,9 @@
 interface:
   display_name: "PaperMorph"
   short_description: "Put a paper into a journal template, Word or LaTeX"
+  icon_small: "./assets/logo.svg"
+  icon_large: "./assets/logo.svg"
+  brand_color: "#6B5FC7"
   default_prompt: "Use $papermorph to put my paper into this template. Template: <link or file>. Paper: <Word or LaTeX file>. Output: <LaTeX or Word>."
 policy:
   allow_implicit_invocation: true

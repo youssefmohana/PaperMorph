@@ -18,7 +18,7 @@ def test_folder_is_complete_and_runs():
             done = install(app, '--to', tmp)
             assert done.returncode == 0, done.stderr
             skill = Path(tmp) / 'papermorph'
-            assert (skill / 'SKILL.md').is_file() and (skill / 'agents/openai.yaml').is_file() and not (skill / 'tests').exists()
+            assert (skill / 'SKILL.md').is_file() and (skill / 'agents/openai.yaml').is_file() and (skill / 'assets/logo.svg').is_file() and not (skill / 'tests').exists()
             assert subprocess.run([sys.executable, str(skill / 'scripts/morph.py'), '--help'], capture_output=True).returncode == 0
             (skill / 'SKILL.md').write_text('mine', encoding='utf-8')
             assert install(app, '--to', tmp).returncode and (skill / 'SKILL.md').read_text(encoding='utf-8') == 'mine'
