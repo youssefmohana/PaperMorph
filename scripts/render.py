@@ -1,0 +1,151 @@
+"""Build a paper to PDF and make page images to look at.
+
+usage: python render.py FILE(.tex|.docx|.pdf) -o OUT_DIR [--engine pdflatex|xelatex|lualatex] [--dpi 60]
+.tex: copies the project to OUT_DIR/build, runs LaTeX and biber/bibtex there as often as needed, then lists the problems from the log.
+.docx: uses Microsoft Word (Windows) or LibreOffice. Pages go to OUT_DIR/page-NN.png and OUT_DIR/sheet-N.png (6 pages each)."""
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import common  # noqa: F401  (sets the console to UTF-8)
+
+WORD_SCRIPT = r'''$ErrorActionPreference='Stop'; $w=New-Object -ComObject Word.Application; $w.Visible=$false; $w.DisplayAlerts=0; $w.AutomationSecurity=3
+try { $d=$w.Documents.Open($env:PAPER_IN,$false,$true,$false); foreach($t in $d.TablesOfContents){$t.Update()}; foreach($f in $d.Fields){ if(@(3,12,37) -contains [int]$f.Type){ $f.Update() | Out-Null } }; $d.ExportAsFixedFormat($env:PAPER_OUT,17); $d.Close(0) } finally { $w.Quit(0) }'''
+
+
+def run(cmd, cwd=None, timeout=240, env=None):
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout, env=env)
+
+
+def build_copy(tex, out):
+    """Build in a copy, so that no PDF or other file of the author is replaced."""
+    target, source = out / 'build', tex.parent
+    if sum(p.stat().st_size for p in source.rglob('*') if p.is_file()) > 1_000_000_000:
+        raise SystemExit(f'{source} holds more than 1 GB: put the paper in a folder of its own')
+    skip = lambda folder, names: [n for n in names if (Path(folder) / n).resolve() == out or n in ('.git', '__pycache__') or (Path(folder) == source and n.startswith(tex.stem + '.') and Path(n).suffix not in ('.tex', '.bib', '.cls', '.sty', '.bst'))]
+    shutil.copytree(source, target, ignore=skip)
+    return target / tex.name
+
+
+def build_tex(tex, engine):
+    if not shutil.which(engine):
+        raise SystemExit(f'{engine} is not installed: compile on Overleaf, or install TeX Live / MiKTeX')
+    cwd, stem = tex.parent, tex.stem
+    compile_once = lambda: run([engine, '-interaction=nonstopmode', '-no-shell-escape', tex.name], cwd)
+    compile_once()
+    log_path, aux = cwd / f'{stem}.log', cwd / f'{stem}.aux'
+    if not log_path.is_file():
+        raise SystemExit('LaTeX did not start; run it by hand to see why')
+    if (cwd / f'{stem}.bcf').is_file():
+        bibliography_tool(['biber', stem], cwd)
+    elif aux.is_file() and '\\bibdata' in aux.read_text(encoding='utf-8', errors='replace'):
+        bibliography_tool(['bibtex', stem], cwd)
+    for _ in range(4):
+        compile_once()
+        log = log_path.read_text(encoding='utf-8', errors='replace')
+        if not re.search(r'Rerun to get|undefined references|rerun LaTeX|may have changed', log):
+            break
+    report_log(log)
+    return cwd / f'{stem}.pdf'
+
+
+def bibliography_tool(cmd, cwd):
+    if not shutil.which(cmd[0]):
+        print(f'ERROR: {cmd[0]} is not installed, so the reference list is missing')
+        return
+    lines = [l for l in run(cmd, cwd).stdout.splitlines() if re.search(r'warn|error|missing|empty|repeated', l, re.I) and not re.search(r'warnings?: 0|There (?:was|were)', l)]
+    print(f'{cmd[0]}:', *(lines[:15] or ['no warnings']), sep='\n  ')
+
+
+def report_log(log):
+    flat = re.sub(r'(?<=.{79})\n', '', log)
+    kinds = {'ERROR': r'^! .*(?:\n(?!! ).*){0,12}?\nl\.\d+.*|^! .*', 'UNDEFINED': r"^(?:LaTeX|Package \w+) Warning: .*undefined.*", 'MISSING CHARACTER': r'^Missing character.*',
+             'TOO LARGE': r'^LaTeX Warning: Float too large.*', 'DUPLICATE LABEL': r'^LaTeX Warning: Label .* multiply defined.*'}
+    clean = True
+    for kind, pattern in kinds.items():
+        hits = list(dict.fromkeys(m[0].split('\n')[0][:160] + (' -> ' + m[0].split('\n')[-1][:120] if '\nl.' in m[0] else '') for m in re.finditer(pattern, flat, re.M)))
+        clean = clean and not hits
+        for h in hits[:15]:
+            print(f'{kind}: {h}')
+    wide = [(float(m[1]), m[0][:150]) for m in re.finditer(r'^Overfull \\hbox \(([\d.]+)pt too wide\).*', flat, re.M) if float(m[1]) > 2]
+    for _, line in sorted(wide, reverse=True)[:12]:
+        print('TOO WIDE:', line)
+    print('LaTeX log:', 'no errors' if clean else 'HAS PROBLEMS', f'({len(wide)} lines more than 2pt too wide)')
+
+
+def docx_to_pdf(path, out):
+    pdf = out / (path.stem + '.pdf')
+    office = shutil.which('soffice') or shutil.which('libreoffice') or next((p for p in (r'C:\Program Files\LibreOffice\program\soffice.exe', '/Applications/LibreOffice.app/Contents/MacOS/soffice') if Path(p).is_file()), None)
+    if sys.platform == 'win32':
+        env = {**os.environ, 'PAPER_IN': str(path), 'PAPER_OUT': str(pdf)}
+        done = run(['powershell', '-NoProfile', '-NonInteractive', '-Command', WORD_SCRIPT], env=env)
+        if pdf.is_file():
+            return pdf
+        print('Word could not open or print the file:', done.stderr.strip()[:400])
+    if office:
+        done = run([office, '--headless', '--convert-to', 'pdf', '--outdir', str(out), str(path)])
+        if pdf.is_file():
+            return pdf
+        print('LibreOffice failed:', done.stderr[:400])
+    raise SystemExit('No PDF made. Needs Microsoft Word or LibreOffice; without them the look of the Word file is NOT checked - say so.')
+
+
+def page_images(pdf, out, dpi):
+    tool = shutil.which('pdftoppm')
+    if tool:
+        run([tool, '-r', str(dpi), '-png', str(pdf), str(out / 'page')])
+        return sorted(out.glob('page-*.png'))
+    try:
+        import pypdfium2
+    except ImportError:
+        raise SystemExit('no page images: needs pdftoppm (poppler / TeX) or the Python package pypdfium2')
+    doc = pypdfium2.PdfDocument(str(pdf))
+    for i, page in enumerate(doc, 1):
+        page.render(scale=dpi / 72).to_pil().save(out / f'page-{i:02d}.png')
+    return sorted(out.glob('page-*.png'))
+
+
+def contact_sheets(pages, out, per=6):
+    try:
+        from PIL import Image
+    except ImportError:
+        return []
+    sheets = []
+    for k in range(0, len(pages), per):
+        ims = [Image.open(p).convert('RGB') for p in pages[k:k + per]]
+        w, h = max(i.width for i in ims), max(i.height for i in ims)
+        sheet = Image.new('RGB', (w * 3 + 8, h * ((len(ims) + 2) // 3) + 4), 'gray')
+        for i, im in enumerate(ims):
+            sheet.paste(im, ((i % 3) * (w + 4), (i // 3) * (h + 4)))
+        sheets.append(out / f'sheet-{k // per + 1}.png')
+        sheet.save(sheets[-1])
+    return sheets
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('file')
+    ap.add_argument('-o', '--out', required=True)
+    ap.add_argument('--engine', default='pdflatex', choices=('pdflatex', 'xelatex', 'lualatex'))
+    ap.add_argument('--dpi', type=int, default=60)
+    a = ap.parse_args()
+    path, out = Path(a.file).resolve(), Path(a.out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    if any(p.resolve() != path for p in out.iterdir()):
+        raise SystemExit(f'{out} is not empty; use a new folder so old pages are not mistaken for new ones')
+    kind = path.suffix.lower()
+    pdf = build_tex(build_copy(path, out), a.engine) if kind == '.tex' else path if kind == '.pdf' else docx_to_pdf(path, out)
+    if not pdf.is_file():
+        raise SystemExit('no PDF was made: fix the errors above')
+    pages = page_images(pdf, out, a.dpi)
+    if kind == '.tex':
+        print('aux:', pdf.with_suffix('.aux'), '(for check_parts.py)')
+    print('pdf:', pdf, '\npages:', len(pages), '\nlook at:', *contact_sheets(pages, out) or pages, sep='\n  ')
+
+
+if __name__ == '__main__':
+    main()

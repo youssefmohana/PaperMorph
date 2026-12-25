@@ -1,0 +1,53 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,graphicx,booktabs,natbib,multirow}
+\newcommand{\sys}{\textsc{DripBot}}
+\title{Tomatoes, Water and \sys{}: An Invented Study}
+\author{Ana Müller and Li Wei}
+\begin{document}
+\maketitle
+\begin{abstract}
+We test \sys{} with 41 plants, and it's 72.5\% accurate ($p < 0.05$).
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+Watering is hard~\citep{smith2019pumps}. \citet{lee2020valves} studied ``early'' plants\footnote{Aged 7--9 weeks, see \citet{smith2019pumps}.} and others \citep{smith2019pumps,lee2020valves}. The setup is in Section~\ref{sec:data}.
+
+\begin{itemize}
+  \item First point, with \emph{emphasis} and \textbf{weight}.
+  \item Second point: 100\% of \$5 \& more.
+\end{itemize}
+
+\section{Method}
+\subsection{Data}\label{sec:data}
+Table~\ref{tab:data} lists the data. The tables in this paper are small. Eq.~\eqref{eq:f} gives the score, where $\alpha_i$ is a weight.
+\begin{equation}\label{eq:f}
+F = \frac{1}{K} \sum_{k=1}^{K} \frac{2 P_k R_k}{P_k + R_k}
+\end{equation}
+
+\begin{table}[t]
+\caption{Plants per greenhouse}\label{tab:data}
+\begin{tabular}{lrr}
+\toprule
+House & \multicolumn{2}{c}{Plants} \\
+\midrule
+North & 21 & 3 \\
+South & 20 & 4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Limits} The sample is small.
+
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{dot.png}
+\caption{A dot. It means nothing.}\label{fig:dot}
+\end{figure}
+
+Figure~\ref{fig:dot} shows a dot.
+
+\section*{Acknowledgments}
+We thank the gardeners.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}
