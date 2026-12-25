@@ -85,6 +85,8 @@ def report_log(log):
     wide = [(float(m[1]), m[0][:150]) for m in re.finditer(r'^Overfull \\hbox \(([\d.]+)pt too wide\).*', flat, re.M) if float(m[1]) > 2]
     for _, line in sorted(wide, reverse=True)[:12]:
         print('TOO WIDE:', line)
+    if any('detected at line' in line for _, line in wide):
+        print('Lines "detected at" are mostly displayed equations: run fit_equations.py on the main file once')
     print('LaTeX log:', 'no errors' if clean else 'HAS PROBLEMS', f'({len(wide)} lines more than 2pt too wide)')
 
 

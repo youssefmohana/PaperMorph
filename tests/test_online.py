@@ -178,6 +178,13 @@ def test_a_long_word_widens_its_column():
     assert len(set(LatexWriter.shares([row('one', 'two'), row('six', 'ten')], 2))) == 1
 
 
+def test_a_crowded_table_gets_smaller_letters():
+    from write_latex import LatexWriter
+    row = lambda n: [{'inl': [{'t': 'text', 's': '97.1+0.1'}]} for _ in range(n)]
+    crowded, roomy = (LatexWriter({'refs': []}, 'cite', 2).table({'type': 'table', 'rows': [row(n)] * 3, 'header_rows': 1}) for n in (7, 3))
+    assert 'tabcolsep}{2pt}' in crowded and 'tabcolsep}{' not in roomy, (crowded, roomy)
+
+
 def test_formulas_are_measured_as_they_are_printed():
     from common import printed
     assert printed([{'t': 'text', 's': '81 '}, {'t': 'math', 'latex': r'\pm_{\mathrm{0.4}}'}]) == '81 xx0.4'

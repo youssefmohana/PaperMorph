@@ -12,6 +12,7 @@ from common import load_json, plain, printed, save_json, slug, walk_inlines
 from mathconv import CHAR_TO_TEX, TEXT_SPECIAL as SPECIAL, tex_chars
 from refs import MONTHS, cite_text, draft_entry, flat, link_document
 
+LINE_LETTERS = 90  # letters in a line over the full page width
 LONGEST_WORD = 24  # letters; anything longer, such as a web address, breaks anyway
 
 CHARS = {'“': '``', '”': "''", '„': r'\quotedblbase{}', '‘': '`', '’': "'", '–': '--', '—': '---', '‑': '-', '\xa0': '~', '\u2009': r'\,', '\u202f': r'\,', '\u200b': '', '\xad': r'\-', '…': r'\ldots{}', '\t': ' ', '•': r'\textbullet{}',
@@ -298,8 +299,8 @@ class LatexWriter:
         return spans
 
     @staticmethod
-    def shares(rows, ncols):
-        """Column shares when the paper gives none: equal, but a column whose longest word is above the average gets more, or that word would run into the next column."""
+    def longest_words(rows, ncols):
+        """Letters of the longest word of each column."""
         longest = [1] * ncols
         for row in rows:
             col = 0
@@ -308,8 +309,20 @@ class LatexWriter:
                 if c.get('colspan', 1) == 1 and col < ncols:
                     longest[col] = max([longest[col], *(min(len(w), LONGEST_WORD) for w in words)])
                 col += c.get('colspan', 1)
+        return longest
+
+    @classmethod
+    def shares(cls, rows, ncols):
+        """Column shares when the paper gives none: equal, but a column whose longest word is above the average gets more, or that word would run into the next column."""
+        longest = cls.longest_words(rows, ncols)
         average = sum(longest) / ncols
         return [max(n, average) for n in longest]
+
+    def tight(self, b, ncols, wide):
+        """Smaller letters and gaps for a table whose words would not fit side by side."""
+        room = LINE_LETTERS if self.columns == 1 or wide else LINE_LETTERS // 2
+        need = sum(self.shares(b['rows'], ncols)) + 2 * ncols
+        return ['  \\%s\\setlength{\\tabcolsep}{2pt}' % ('footnotesize' if need < 1.2 * room else 'scriptsize')] if need > 0.85 * room else []
 
     def grid(self, b, rules=True):
         ncols = max((sum(c.get('colspan', 1) for c in r) for r in b['rows']), default=1) or 1
@@ -338,8 +351,8 @@ class LatexWriter:
         env = 'table*' if self.columns == 2 and ncols > 3 else 'table'
         note = ['  \\par\\smallskip\\raggedright ' + self.inline(b['note'])] if b.get('note') else []
         if not b.get('caption') and not b.get('num'):  # a table without a caption must not take a number
-            return '\n'.join(['\\begin{center}', *self.grid(b), *note, '\\end{center}', ''])
-        return '\n'.join(['\\begin{%s}%s' % (env, self.place(env)), *(['  \\ContinuedFloat'] if b.get('continued') else []), '  \\caption{%s}' % self.inline(b['caption']), '  \\label{%s}' % b['label'], *self.grid(b), *note, '\\end{%s}' % env, ''])
+            return '\n'.join(['\\begin{center}', *self.tight(b, ncols, False), *self.grid(b), *note, '\\end{center}', ''])
+        return '\n'.join(['\\begin{%s}%s' % (env, self.place(env)), *(['  \\ContinuedFloat'] if b.get('continued') else []), '  \\caption{%s}' % self.inline(b['caption']), '  \\label{%s}' % b['label'], *self.tight(b, ncols, env == 'table*'), *self.grid(b), *note, '\\end{%s}' % env, ''])
 
     def para(self, b):
         if b.get('role') == 'code':

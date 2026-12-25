@@ -36,7 +36,7 @@ Copy the template's files into OUT, then make `main.tex` from its sample file. K
 
 **Tables.** Column widths and alignment come from Word. Use the template's rules (usually `booktabs`, caption above). For a table too wide: smaller type down to `\footnotesize`, then `table*`, then a rotated page (`sidewaystable`), then `longtable` for more than one page (not inside two columns; there split the table with "(continued)"). Do not scale tables with `\resizebox`: letter sizes then differ from table to table.
 
-**Equations.** Compare each with the original by eye. Number only what is numbered in the paper. Use `align` for several lines.
+**Equations.** Compare each with the original by eye. Number only what is numbered in the paper. Use `align` for several lines. Wide ones: `fit_equations.py RESULT/main.tex` measures them with the fonts of the template and breaks them before `=`, `+` and `-`; it lists what it could not read. Never shrink an equation to make it fit.
 
 **Figures.** Parts (a), (b) with their own captions become `subfigure`s of the package `subcaption`; if the class clashes with it, use `subfig` or what the template offers. Formats: PDF, PNG, JPG. EMF/WMF/TIFF need conversion (Word can export; ask before installing a tool). Give `\label` after `\caption`. If the class wants `\Description` (ACM, JAIR), write a short neutral one and tell the user, as it is new text.
 

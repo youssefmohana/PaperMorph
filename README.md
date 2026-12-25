@@ -12,35 +12,70 @@ A skill for **Claude** and **Codex** that puts a finished paper into a journal o
 
 ## Install
 
+First download it:
 
 ```bash
-# Claude Code
-git clone https://github.com/youssefmohana/PaperMorph-.git ~/.claude/skills/papermorph
-# Codex
-git clone https://github.com/youssefmohana/PaperMorph-.git ~/.agents/skills/papermorph
-
-pip install -r requirements.txt
+git clone https://github.com/youssefmohana/PaperMorph.git
+cd PaperMorph
 ```
 
-Needs Python 3.10+. For LaTeX results: TeX Live or MiKTeX. To see Word pages: Microsoft Word or LibreOffice. `python scripts/doctor.py` shows what works on your computer.
+Then choose your app:
+
+| App | Command | Then |
+|---|---|---|
+| **Claude Desktop** or claude.ai | `python install.py desktop` | upload `papermorph.zip`, see below |
+| **Claude Code** | `python install.py claude` | `/papermorph` |
+| **Codex** | `python install.py codex` | `$papermorph` |
+
+For Claude Code and Codex, also run `pip install -r requirements.txt`. To update: `git pull`, then the same command with `--update`.
+
+### Claude Desktop
+
+![Steps to add PaperMorph to Claude Desktop](assets/install-claude.gif)
+
+1. Turn on **Settings > Capabilities > Code execution and file creation**.
+2. Run `python install.py desktop`. It makes `papermorph.zip`.
+3. Open **Customize > Skills**, click **+**, then **Create skill > Upload a skill**, and choose the zip. If your sidebar shows **Plugins** instead, use **Plugins > Add > Upload plugin**.
+4. Start a new chat, attach your paper and the template, and ask for PaperMorph.
+
+An uploaded skill runs in Claude's own workspace, where LaTeX or Word may be missing. Then the pages cannot be checked there, and the skill says so. For the full check, use Claude Code or Codex on your computer.
+
+### Codex
+
+![Steps to add PaperMorph to Codex](assets/install-codex.gif)
+
+1. Run `python install.py codex`. It copies the skill to `~/.agents/skills/papermorph`.
+2. Run `pip install -r requirements.txt`.
+3. Start Codex and type `$papermorph`, or `/skills` to see the list. If it is not there, restart Codex.
+
+The pictures are drawings of the steps; the buttons in your version may look different.
+
+### What it needs
+
+Python 3.10+. For LaTeX results: TeX Live or MiKTeX. To see Word pages: Microsoft Word or LibreOffice. `python scripts/doctor.py` shows what works on your computer.
 
 ## Use
 
-- Claude: `/papermorph Put my paper my.docx in this template: https://...`
+- Claude Code: `/papermorph Put my paper my.docx in this template: https://...`
 - Codex: `$papermorph Put my LaTeX paper main.tex in the Word style of template.pdf`
 
 ## Agents
 
-| Agent | Job |
-|---|---|
-| **Scout** and **Librarian** | read the template rules and the paper |
-| **Builder** | fits long papers to the template, section by section |
-| **Word Guardian** | looks for lost or changed words |
-| **Gatekeeper** | checks every rule of the template |
-| **Eagle Eye** | looks at every page |
-| **Detail Hunter** | checks tables, maths, figures and references |
-| [**Critic**](agents/writing-reviewer.md) | says which sections are written well or not; edits nothing |
-| [**Seal**](agents/change-auditor.md) | last gate: proves that the text is the same |
+Scripts do the exact work: reading, converting, comparing every word and measuring every page. They use no tokens. Agents only judge what a script cannot, and each one gets a small task file instead of the whole paper.
+
+| Agent | Job | Called |
+|---|---|---|
+| **Scout** | reads the template and writes down its rules | once |
+| **Librarian** | settles parts of the paper that could not be read | only if there are some |
+| **Builder** | fits long papers to the template, part by part | long papers |
+| **Eagle Eye** | layout: overlaps, wide text, pictures, empty areas | every round |
+| **Gatekeeper** | format: checks the template rules one by one | if there is something new |
+| **Detail Hunter** | tables, maths and references | if there is something new |
+| **Word Guardian** | judges lines the scripts cannot decide | only if there are some |
+| [**Seal**](agents/change-auditor.md) | last gate: proves that the text is the same | once |
+| [**Critic**](agents/writing-reviewer.md) | says which sections are written well; edits nothing | only if you ask |
+
+The reviewers run at the same time. After a fix, only those with something new to judge are called again.
 
 The template may print words of its own, such as "Abstract", and sets the references in its own style. The skill lists such differences for you.
 
@@ -51,6 +86,7 @@ The skill runs these for you. You can also run them yourself:
 ```bash
 python scripts/morph.py start my.docx template.pdf -o work   # lock and read the paper, read the template
 python scripts/morph.py check work result/main.tex           # build the pages, compare every word, write a report
+                                                             # and a task file for each reviewer
 ```
 
 `check` builds the pages and compares the words at the same time.

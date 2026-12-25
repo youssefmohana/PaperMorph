@@ -5,16 +5,19 @@ usage: python morph.py start PAPER TEMPLATE -o WORK [--root FOLDER]
 
 start: locks the paper (WORK/lock.json), reads it (WORK/paper.json) and reads the template (WORK/template/report.md).
 check: builds the pages in a new folder WORK/pages-N, compares every word and part with the locked paper and writes
-       WORK/check-N.md. Exit code 0: nothing differs apart from the lines accepted in --allow.
+       WORK/check-N.md, then a small task file for each reviewer in WORK/packets-N. Exit code 0: nothing differs apart from the lines accepted in --allow.
 """
 import argparse
 import json
+import re
 import subprocess
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import audit
 import common  # noqa: F401  (sets the console to UTF-8: a report may hold any sign)
+import packets
 
 HERE = Path(__file__).resolve().parent
 
@@ -63,6 +66,16 @@ def built_aux(process, lines):
     return None
 
 
+def task_files(work, n, result, log, report, measuring):
+    """Lines that say which reviewers to call, and with which small file."""
+    out = work / f'packets-{n}'
+    try:
+        measured = measuring.result() if measuring else packets.measure(work / 'paper.json', result, re.search(r'(?m)^pdf: *\n? *(\S.*)$', log)[1].strip(), out)
+        return packets.write(measured, out, report, work / f'packets-{n - 1}')
+    except ImportError as e:
+        return [f'NO TASK FILES: {e}. Install pypdfium2 and Pillow (ask first), or give the reviewers the full files']
+
+
 def check(args):
     """The comparison of the words, the second witness and LaTeX run at the same time."""
     work, result = Path(args.work), Path(args.result).resolve()
@@ -75,13 +88,17 @@ def check(args):
     render = launch(command('render.py', result, '-o', pages, *(['--engine', args.engine] if args.engine else [])))
     running, lines = audit.begin(todo), []
     todo.aux = built_aux(render, lines)
-    differs, compared = audit.finish(todo, running)
-    log = (''.join(lines) + render.communicate()[0]).rstrip()
+    with ProcessPoolExecutor(1) as pool:  # a LaTeX PDF is ready when its .aux file is named: measure it now
+        measuring = pool.submit(packets.measure, work / 'paper.json', result, Path(todo.aux).with_suffix('.pdf'), work / f'packets-{n}') if todo.aux else None
+        differs, compared = audit.finish(todo, running)
+        log = (''.join(lines) + render.communicate()[0]).rstrip()
     built = render.returncode
     print(f'\n=== PAGES\n{log}\n\n=== TEXT AND PARTS\n{compared}')
     verdict = 'PAGES NOT BUILT' if built else 'DIFFERENCES FOUND' if differs else 'READY FOR THE COUNCIL'
     report = work / f'check-{n}.md'
     report.write_text(f'# Check {n}: {verdict}\n\nPaper: {job["paper"]}\nResult: {result}\n\n## Pages\n\n```\n{log}\n```\n\n## Text and parts\n\n```\n{compared}\n```\n', encoding='utf-8')
+    if not built:
+        print('\n=== REVIEWERS', *task_files(work, n, result, log, report, measuring), sep='\n')
     print(f'\n{verdict}. Report: {report}. Pages to look at: {pages}')
     return int(bool(built or differs))
 

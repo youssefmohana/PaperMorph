@@ -1,6 +1,6 @@
 ---
 name: papermorph
-description: Put a finished paper, thesis chapter or report into a journal, conference or publisher template without changing the author's words. Takes a template (web link, Overleaf or author-kit page, .zip, .cls, .docx/.dotx, or just a sample PDF) plus the paper (Word or LaTeX) and delivers it as LaTeX or Word - Word to LaTeX, LaTeX to Word, Word to Word, LaTeX to LaTeX - using parallel agents and a council of independent reviewer agents that check text, template rules, page look, maths, tables and references until all pass; also reports which sections are written well or not, without editing them. Use this skill whenever the user wants to format, reformat, convert, move or "make" a paper into a template or journal/conference style (IEEE, ACM, Springer, Elsevier and so on), says "papermorph", "word to latex", "latex to word", "docx to tex", "tex to docx", "convert to this template", "format my paper for this journal", or gives a template link or PDF together with a manuscript, even if they do not name the skill.
+description: Put a finished paper, thesis chapter or report into a journal, conference or publisher template without changing the author's words. Takes a template (web link, Overleaf or author-kit page, .zip, .cls, .docx/.dotx, or just a sample PDF) plus the paper (Word or LaTeX) and delivers it as LaTeX or Word - Word to LaTeX, LaTeX to Word, Word to Word, LaTeX to LaTeX - using parallel agents and a council of independent reviewer agents that check text, template rules, page look, maths, tables and references until all pass; on request also reports which sections are written well. Use this skill whenever the user wants to format, reformat, convert, move or "make" a paper into a template or journal/conference style (IEEE, ACM, Springer, Elsevier and so on), says "papermorph", "word to latex", "latex to word", "docx to tex", "tex to docx", "convert to this template", "format my paper for this journal", or gives a template link or PDF together with a manuscript, even if they do not name the skill.
 ---
 
 # PaperMorph
@@ -22,7 +22,7 @@ The scripts do the exact, repetitive work (reading, writing, comparing). Agents 
 
 ## Setup
 
-`SKILL` below is the folder of this file. Scripts need Python 3.10+, `python-docx` and `lxml`.
+`SKILL` below is the folder of this file. Scripts need Python 3.10+ and the packages in `requirements.txt`.
 
 ```bash
 python SKILL/scripts/doctor.py      # what works on this computer, and what each missing tool means
@@ -49,15 +49,15 @@ Settle these from what the user gave; ask one short question only if you truly c
 
 Read [references/council.md](references/council.md) before stage 1: it holds the agent roles, their briefs and the rules of the council. This skill asks you to use agents: launch the ones named below, in parallel where it says so. If no agent tool is available, do each role yourself, one after another, with a fresh look each time.
 
-### Stage 1 - Understand (two agents in parallel; for a paper under about 6 pages do it yourself)
+### Stage 1 - Understand
 
 **Scout (template analyst)** works from `WORK/template/`, which `start` made with `inspect_template.py`. For a link this saves the page text and *lists* the files behind it. Read the whole page text, then ask the user before running `inspect_template.py` again on the chosen file with `--download` and a new `-o` folder. For a PDF-only template read [references/template-from-pdf.md](references/template-from-pdf.md). `report.md` ends with the sentences of the template that sound like rules: a first draft, to be checked and completed. The analyst writes `WORK/rules.md`: every rule the template gives (class and options, sections required and their order, abstract length, caption position, citation and reference style, page limit, anonymity, declarations), each with where it was found.
 
-**Librarian (paper cataloguer)** works from `WORK/paper.json`, which `start` made with `read_paper.py`. Compare the printed inventory (headings, figures, tables, equations, references) with the paper itself and settle every line under `CHECK BY HAND`. A wrong inventory spoils everything after it, so do not go on until it is right. Small faults (a heading taken for text, a missed caption) are corrected in `paper.json` ([references/paper-json.md](references/paper-json.md) explains its fields); never change wording there.
+**Librarian (paper cataloguer)** settles the lines under `CHECK BY HAND` that `start` printed. Compare the printed inventory (headings, figures, tables, equations, references) with the paper yourself; call the agent only when there are real gaps. A wrong inventory spoils everything after it. Small faults (a heading taken for text, a missed caption) are corrected in `paper.json` ([references/paper-json.md](references/paper-json.md) explains its fields); never change wording there.
 
 ### Stage 2 - Convert
 
-- To LaTeX: follow [references/word-to-latex.md](references/word-to-latex.md) (`write_latex.py`, then assemble the template's main file).
+- To LaTeX: follow [references/word-to-latex.md](references/word-to-latex.md) (`write_latex.py`, then assemble the template's main file). As soon as it builds, run `python SKILL/scripts/fit_equations.py RESULT/main.tex` once: it breaks equations that are wider than the column, without changing the maths.
 - To Word: follow [references/latex-to-word.md](references/latex-to-word.md) (`write_docx.py` with the template's styles or the measured spec).
 
 Word→Word and LaTeX→LaTeX use the same scripts: the reader follows the paper, the writer follows the output.
@@ -87,15 +87,22 @@ What the lines of `check_parts.py` mean: `CITATION` = another reference is cited
 
 ### Stage 4 - Council
 
-Four independent reviewers work in parallel on the built result: **Word Guardian** (text), **Gatekeeper** (template rules), **Eagle Eye** (pages), **Detail Hunter** (tables, maths, references). They only read and report. You are the chair: check each finding against the files (reviewers are sometimes wrong), fix the true ones, rebuild, rerun the scripts, and call the council again on the new version. Stop when all four say PASS and the scripts are clean or explained. After three rounds, stop and tell the user honestly what is left.
+`check` ends with a list `REVIEWERS`: one small task file in `WORK/packets-N/` for each, and whether to call it.
 
-Do not skip this stage because the scripts are green: scripts cannot see a table running off the page, a figure in the wrong section or a missed journal rule.
+- **Eagle Eye** (layout): measured page faults with crops, then the page sheets. Always called.
+- **Gatekeeper** (format): the facts of the result against `rules.md`.
+- **Detail Hunter** (tables, maths, references): every table, compared cell by cell.
+- **Word Guardian** (words): only the lines a script could not decide.
 
-**Critic (writing reviewer)**, at the same time: give one agent the brief in [agents/writing-reviewer.md](agents/writing-reviewer.md). It reads the original section by section and says which parts are written well and which are not. It is not a vote of the council and its findings change nothing in the paper. Save its answer as `writing-report.md` beside the deliverable, never inside the paper.
+Launch those marked CALL in one message, with the briefs of [references/council.md](references/council.md). They only read and report. Give them the task file, not the whole paper: this keeps the council fast and cheap. You are the chair: check each finding (reviewers are sometimes wrong), fix the true ones together, run `check` once, and call again only those with something new. After three rounds, stop and tell the user honestly what is left.
+
+Do not skip this stage because the scripts are green: a script cannot see an ugly page or a missed journal rule.
+
+**Critic (writing reviewer)**: only if the user wants to know how well the paper is written, because it has to read all of it. Offer it in the final answer. The brief is in [agents/writing-reviewer.md](agents/writing-reviewer.md); its findings change nothing in the paper. Save its answer as `writing-report.md` beside the deliverable.
 
 ### Stage 5 - Audit
 
-When the council is done, the **Seal (change auditor)**, a fresh agent that made and reviewed nothing, gets the brief in [agents/change-auditor.md](agents/change-auditor.md). It runs `scripts/audit.py check`, judges every accepted difference, and looks for new text, applied writing advice and reviewers who skipped work. Nothing is delivered before it says PASS. After a FAIL: fix, rebuild, and audit again with a fresh agent; after three FAILs stop and tell the user what is left.
+When the council is done, the **Seal (change auditor)**, a fresh agent that made and reviewed nothing, gets `WORK/packets-N/text.md` and the brief in [agents/change-auditor.md](agents/change-auditor.md). It runs `scripts/audit.py check`, judges every accepted difference, and looks for new text, applied writing advice and reviewers who skipped work. Nothing is delivered before it says PASS. After a FAIL: fix, rebuild, and audit again with a fresh agent; after three FAILs stop and tell the user what is left.
 
 ### Stage 6 - Deliver
 
@@ -106,7 +113,7 @@ Final answer, short and in plain words:
 - the check results in numbers (words changed/missing/added, references, citations, pages, council verdict, audit verdict);
 - choices you made that the user may want to reverse;
 - what the user must fill in or decide;
-- the writing report in two or three lines (which sections are weak), and possible mistakes seen in the text, listed and **not** changed;
+- if the Critic was asked: its report in two or three lines; and possible mistakes seen in the text, listed and **not** changed;
 - what could not be checked here.
 
 ## Other files
