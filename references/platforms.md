@@ -10,7 +10,7 @@ The skill is the same folder everywhere; only the place and the way to start age
 | Agents | the Agent tool; several calls in one message run in parallel; type `general-purpose` for makers and reviewers | ask for subagents: one `worker` per maker task, one `explorer` or `default` per reviewer; wait for all, then collect |
 | Looking at pages | Read tool on the `.png` files | the image viewing tool on the `.png` files |
 
-- **The two agent files** in `agents/` work as they are: paste the text below the header, with the paths, into the brief. In Claude Code you can also copy `writing-reviewer.md` and `change-auditor.md` to `~/.claude/agents/` and start them by name.
+- **The agent files** in `agents/` work as they are: paste the text below the header, with the paths, into the brief. In Claude Code you can also copy them (`writing-reviewer.md`, `change-auditor.md`, `reference-finder.md`) to `~/.claude/agents/` and start them by name.
 - **Agents see nothing of the conversation.** Give full paths and the complete brief from council.md.
 - **Collect before you go on.** Your turn is not over while a reviewer is still working. If an agent does not come back or answers without a verdict, do that role yourself.
 - **Sandbox.** Codex may block the network or writing outside the project. Put the work folder inside the project, and if a link cannot be read, ask the user to save the template file there. Driving Microsoft Word from a sandbox can fail too; then the look of the `.docx` is unchecked unless LibreOffice works.

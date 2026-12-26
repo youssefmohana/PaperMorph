@@ -37,6 +37,8 @@ You need Python 3.10 or newer.
 $papermorph Put my paper main.tex in the Word style of template.pdf     (Codex)
 ```
 
+Optional, before or after that: *"Check my references and find related papers."* It first shows what would be sent to Crossref, OpenAlex and arXiv, and waits for your yes.
+
 **3. Get** the finished paper, its PDF, and a list of what was checked.
 
 > **Claude Desktop:** the installer makes `papermorph.zip`. [Upload it once](#claude-desktop).
@@ -52,6 +54,7 @@ $papermorph Put my paper main.tex in the Word style of template.pdf     (Codex)
 - **Fits the page.** Wide equations are broken at `=` and `+`, crowded tables get smaller type, and overlaps are found by measuring the PDF.
 - **Checks the look.** Separate agents review layout, format and tables before you get the paper.
 - **Saves tokens.** Scripts do the exact work. Each agent reads a small task file, not the whole paper.
+- **Checks references, if you ask.** The Reference Finder looks them up in public databases and lists related papers in a separate file. It adds nothing to your paper.
 - **Says what is open.** Anything that could not be checked is listed, never hidden.
 
 ## Tried on published papers
@@ -87,6 +90,7 @@ Scripts read, convert, compare and measure. They use no tokens. Agents judge onl
 | **Word Guardian** | judges lines the scripts cannot decide | only if there are some |
 | [**Seal**](agents/change-auditor.md) | last gate: proves that the text is the same | once |
 | [**Critic**](agents/writing-reviewer.md) | says which sections are written well; edits nothing | only if you ask |
+| [**Reference Finder**](agents/reference-finder.md) | checks your references online and suggests related papers in a separate file | only if you ask |
 
 The template may print words of its own, such as "Abstract", and sets the references in its own style. The skill lists such differences for you.
 
@@ -176,7 +180,7 @@ All test papers are invented. Please never add a real manuscript.
 |---|---|
 | [`SKILL.md`](SKILL.md) | the instructions Claude and Codex follow |
 | [`scripts/`](scripts) | reading, converting, checking |
-| [`agents/`](agents) | briefs of the Seal and the Critic |
+| [`agents/`](agents) | briefs of the Seal, the Critic and the Reference Finder |
 | [`references/`](references) | detailed guides, and the [council of reviewers](references/council.md) |
 | [`engine/`](engine) | the second witness in Rust |
 | [`tests/`](tests) | tests with invented papers |

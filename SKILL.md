@@ -1,6 +1,6 @@
 ---
 name: papermorph
-description: Put a finished paper, thesis chapter or report into a journal, conference or publisher template without changing the author's words. Takes a template (web link, Overleaf or author-kit page, .zip, .cls, .docx/.dotx, or just a sample PDF) plus the paper (Word or LaTeX) and delivers it as LaTeX or Word - Word to LaTeX, LaTeX to Word, Word to Word, LaTeX to LaTeX - using parallel agents and a council of independent reviewer agents that check text, template rules, page look, maths, tables and references until all pass; on request also reports which sections are written well. Use this skill whenever the user wants to format, reformat, convert, move or "make" a paper into a template or journal/conference style (IEEE, ACM, Springer, Elsevier and so on), says "papermorph", "word to latex", "latex to word", "docx to tex", "tex to docx", "convert to this template", "format my paper for this journal", or gives a template link or PDF together with a manuscript, even if they do not name the skill.
+description: Put a finished paper, thesis chapter or report into a journal, conference or publisher template without changing the author's words. Takes a template (web link, Overleaf or author-kit page, .zip, .cls, .docx/.dotx, or just a sample PDF) plus the paper (Word or LaTeX) and delivers it as LaTeX or Word - Word to LaTeX, LaTeX to Word, Word to Word, LaTeX to LaTeX - using parallel agents and a council of independent reviewer agents that check text, template rules, page look, maths, tables and references until all pass; on request also reports which sections are written well, checks references online and finds related papers. Use this skill whenever the user wants to format, reformat, convert, move or "make" a paper into a template or journal/conference style (IEEE, ACM, Springer, Elsevier and so on), says "papermorph", "word to latex", "latex to word", "docx to tex", "tex to docx", "format my paper for this journal", or gives a template link or PDF together with a manuscript, even if they do not name the skill.
 ---
 
 # PaperMorph
@@ -100,6 +100,8 @@ Do not skip this stage because the scripts are green: a script cannot see an ugl
 
 **Critic (writing reviewer)**: only if the user wants to know how well the paper is written, because it has to read all of it. Offer it in the final answer. The brief is in [agents/writing-reviewer.md](agents/writing-reviewer.md); its findings change nothing in the paper. Save its answer as `writing-report.md` beside the deliverable.
 
+**Reference Finder**: only if the user asks to check the references or to find related papers. It looks them up in Crossref, OpenAlex and arXiv, so something leaves the computer. First run `python SKILL/scripts/find_references.py WORK/paper.json`, which sends nothing, show the user what it prints, and wait for a yes; mention that the search words can tell others the topic of an unpublished paper. After the yes, start one agent with the brief in [agents/reference-finder.md](agents/reference-finder.md) and tell it what was allowed: everything, `--check-only`, or other `--words`. Save its answer as `suggested-references.md` beside the deliverable. Never put a suggestion or a correction into the paper yourself: the author chooses. When the author names the entries to add, that is a change of the paper by the author: put them in the author's own file and convert again.
+
 ### Stage 5 - Audit
 
 When the council is done, the **Seal (change auditor)**, a fresh agent that made and reviewed nothing, gets `WORK/packets-N/text.md` and the brief in [agents/change-auditor.md](agents/change-auditor.md). It runs `scripts/audit.py check`, judges every accepted difference, and looks for new text, applied writing advice and reviewers who skipped work. Nothing is delivered before it says PASS. After a FAIL: fix, rebuild, and audit again with a fresh agent; after three FAILs stop and tell the user what is left.
@@ -113,6 +115,7 @@ Final answer, short and in plain words:
 - the check results in numbers (words changed/missing/added, references, citations, pages, council verdict, audit verdict);
 - choices you made that the user may want to reverse;
 - what the user must fill in or decide;
+- if the Reference Finder was asked: how many references need a look and how many papers it suggests; nothing was added to the paper;
 - if the Critic was asked: its report in two or three lines; and possible mistakes seen in the text, listed and **not** changed;
 - what could not be checked here.
 

@@ -17,6 +17,7 @@ Whoever converted a paper is the worst person to check it. So reviewers are othe
 | 4 | **Word Guardian** - words | `text.md` | when `check` says CALL |
 | 5 | **Seal** ([brief](../agents/change-auditor.md)) | `text.md`, `allow.txt`, reports | once, at the end |
 | - | **Critic** ([brief](../agents/writing-reviewer.md)) | the whole paper | only if the user wants a report about the writing |
+| - | **Reference Finder** ([brief](../agents/reference-finder.md)) | the reference list and public databases | only if the user asks, and after a yes to what is sent |
 
 `morph.py check` prints this list with CALL or skip for each reviewer. Send all calls of a stage in **one message**, so that they run at the same time. If your tool lets you choose, a smaller model is enough for the reviewers of stage 4; keep the best one for yourself and the Seal.
 
