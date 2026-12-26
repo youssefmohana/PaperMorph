@@ -10,25 +10,35 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> &nbsp;•&nbsp;
-  <a href="#what-it-does">What it does</a> &nbsp;•&nbsp;
+  <a href="#features">Features</a> &nbsp;•&nbsp;
   <a href="#tried-on-published-papers">Results</a> &nbsp;•&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;•&nbsp;
-  <a href="#install-one-app">Install one app</a> &nbsp;•&nbsp;
+  <a href="#guides">Guides</a> &nbsp;•&nbsp;
   <a href="#limits">Limits</a>
 </p>
 
-PaperMorph is a skill for **Claude** and **Codex**. It puts your finished paper into a journal or conference template. **No word is added, removed or rewritten**, and scripts compare every word to check it.
+<p align="center">
+  <b>Put your finished paper into a journal or conference template.<br>No word is added, removed or rewritten, and scripts compare every word to check it.</b>
+</p>
 
 ## Quick start
 
-**1. Install it.** A small menu asks which apps you want, or takes all of them.
+<p align="center"><img src="assets/guide-start.svg" alt="Install PaperMorph with one line, ask for it, get your paper in the new template" width="100%"></p>
 
-| Your computer | How |
-|---|---|
-| **Linux, macOS** | `curl -fsSL https://raw.githubusercontent.com/youssefmohana/PaperMorph/main/install.sh \| sh` |
-| **Windows**, or any with git | `git clone https://github.com/youssefmohana/PaperMorph.git`, then `python PaperMorph/install.py` |
+**1. Install it.** A small menu asks which apps you want. You need Python 3.10 or newer.
 
-You need Python 3.10 or newer.
+Linux and macOS:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/youssefmohana/PaperMorph/main/install.sh | sh
+```
+
+Windows, or any computer with git:
+
+```bash
+git clone https://github.com/youssefmohana/PaperMorph.git
+python PaperMorph/install.py
+```
 
 **2. Ask for it** with your paper and a template:
 
@@ -37,25 +47,39 @@ You need Python 3.10 or newer.
 $papermorph Put my paper main.tex in the Word style of template.pdf     (Codex)
 ```
 
-Optional, before or after that: *"Check my references and find related papers."* It first shows what would be sent to Crossref, OpenAlex and arXiv, and waits for your yes.
-
 **3. Get** the finished paper, its PDF, and a list of what was checked.
 
 > **Claude Desktop:** the installer makes `papermorph.zip`. [Upload it once](#claude-desktop).
 > **Update:** run the installer again. With git: `git pull`, then `python install.py all --update`.
 
-## What it does
+## Features
 
-| You give | You choose | You get |
-|---|---|---|
-| a paper in **Word** or **LaTeX** | a template: **link, PDF, zip, `.cls` or Word file** | the paper in **LaTeX** or **Word** |
-
-- **Keeps your text.** Words, numbers, citations, tables and references are compared with the original, both ways.
-- **Fits the page.** Wide equations are broken at `=` and `+`, crowded tables get smaller type, and overlaps are found by measuring the PDF.
-- **Checks the look.** Separate agents review layout, format and tables before you get the paper.
-- **Saves tokens.** Scripts do the exact work. Each agent reads a small task file, not the whole paper.
-- **Checks references, if you ask.** The Reference Finder looks them up in public databases and lists related papers in a separate file. It adds nothing to your paper.
-- **Says what is open.** Anything that could not be checked is listed, never hidden.
+<table>
+  <tr>
+    <td width="50%"><img src="assets/feature-words.svg" alt="Same words: every line of the old page is found again on the new page" width="100%"></td>
+    <td width="50%"><img src="assets/feature-template.svg" alt="Any template, both ways: Word or LaTeX in, Word or LaTeX out" width="100%"></td>
+  </tr>
+  <tr>
+    <td valign="top">Words, numbers, citations, tables and references are compared with your original. Anything that could not be checked is listed, never hidden.</td>
+    <td valign="top">Give a link, a PDF, a zip, a <code>.cls</code> or a Word file.<br><b>Say:</b> <i>"Put my paper in this template, as LaTeX."</i></td>
+  </tr>
+  <tr>
+    <td><img src="assets/feature-equation.svg" alt="Wide equations fit: they are broken at = and +, no sign is changed" width="100%"></td>
+    <td><img src="assets/feature-look.svg" alt="Four reviewers look at the pages: a picture that covers text is found and moved" width="100%"></td>
+  </tr>
+  <tr>
+    <td valign="top">Equations wider than the column are broken in LaTeX results, and crowded tables get smaller type.</td>
+    <td valign="top">Overlaps are measured in the PDF. Then separate agents judge layout, format, tables and open lines.</td>
+  </tr>
+  <tr>
+    <td><img src="assets/feature-references.svg" alt="References checked: wrong ones are marked, related papers go into a separate file" width="100%"></td>
+    <td><img src="assets/feature-tokens.svg" alt="Fast and light: scripts do the exact work, each agent reads one small file" width="100%"></td>
+  </tr>
+  <tr>
+    <td valign="top">Finds wrong years and DOIs, and suggests related papers. It adds nothing to your paper.<br><b>Say:</b> <i>"Check my references and find related papers."</i></td>
+    <td valign="top">Scripts use no tokens. After a fix, only the reviewers with something new to judge are called again.</td>
+  </tr>
+</table>
 
 ## Tried on published papers
 
@@ -71,9 +95,19 @@ Three papers from arXiv, moved from their own LaTeX style to the IEEE style:
 
 ## How it works
 
-<p align="center"><img src="assets/diagram.svg" alt="Architecture: scripts read, convert and check the paper; reviewers judge it; the Seal audits it" width="860"></p>
+<p align="center"><img src="assets/how-it-works.svg" alt="Understand, build, check, council and seal. Faults go back to the build step; nothing is delivered before the Seal says PASS" width="100%"></p>
 
-Scripts read, convert, compare and measure. They use no tokens. Agents judge only what a script cannot. The reviewers run at the same time, and after a fix only those with something new to judge are called again.
+Scripts do what must be exact. Agents judge only what a script cannot.
+
+<details>
+<summary><b>See one round of the council</b></summary>
+<br>
+
+<p align="center"><img src="assets/council.svg" alt="The check writes a small task file for each of the four reviewers. The chair checks their findings and fixes the true ones. When all is clear, the Seal audits the result" width="100%"></p>
+
+The reviewers run at the same time. After three rounds the skill stops and tells you honestly what is left.
+
+</details>
 
 <details>
 <summary><b>Meet the agents</b></summary>
@@ -96,7 +130,7 @@ The template may print words of its own, such as "Abstract", and sets the refere
 
 </details>
 
-## Install one app
+## Guides
 
 | App | Command | Then |
 |---|---|---|
@@ -114,7 +148,7 @@ You can name several: `python install.py claude codex`. The Python packages are 
 <summary><b>Show the steps</b></summary>
 <br>
 
-![Steps to add PaperMorph to Claude Desktop](assets/install-claude.gif)
+<p align="center"><img src="assets/guide-claude-desktop.svg" alt="Make the zip, allow Claude to create files, upload the zip, then ask in a new chat" width="100%"></p>
 
 1. Turn on **Settings > Capabilities > Code execution and file creation**.
 2. Run `python install.py desktop`. It makes `papermorph.zip`.
@@ -131,14 +165,30 @@ An uploaded skill runs in Claude's own workspace, where LaTeX or Word may be mis
 <summary><b>Show the steps</b></summary>
 <br>
 
-![Steps to add PaperMorph to Codex](assets/install-codex.gif)
+<p align="center"><img src="assets/guide-codex.svg" alt="Download PaperMorph, run the installer, then type $papermorph in Codex" width="100%"></p>
 
 1. Run `python install.py codex`. It copies the skill to `~/.agents/skills/papermorph`.
 2. Start Codex and type `$papermorph`, or `/skills` to see the list. If it is not there, restart Codex.
 
 </details>
 
-The pictures are drawings of the steps; the buttons in your version may look different.
+### Reference Finder
+
+<details>
+<summary><b>Show the steps</b></summary>
+<br>
+
+<p align="center"><img src="assets/guide-references.svg" alt="Ask for the check, see what would be sent, say yes, then read suggested-references.md" width="100%"></p>
+
+1. Ask: `/papermorph Check the references in my paper.docx and find related papers`.
+2. It shows what it would send to Crossref, OpenAlex and arXiv. Nothing is sent before you say yes. For an unpublished paper, note that the search words can tell others your topic.
+3. Open `suggested-references.md`. It lists references to look at, and related papers with links. You read them, and you choose.
+
+"Not found" does not mean that a reference is wrong: books, websites and some conference papers are missing in these databases. OpenAlex allows about 100 free searches a day.
+
+</details>
+
+The animations are drawings of the steps, not recordings. The buttons in your version may look different.
 
 ## For developers
 
@@ -184,6 +234,7 @@ All test papers are invented. Please never add a real manuscript.
 | [`references/`](references) | detailed guides, and the [council of reviewers](references/council.md) |
 | [`engine/`](engine) | the second witness in Rust |
 | [`tests/`](tests) | tests with invented papers |
+| [`assets/art/`](assets/art) | draws the animations: `python assets/art/features.py`, and `guides.py`, `diagrams.py`, `logo.py` |
 
 </details>
 
