@@ -10,13 +10,14 @@ from pathlib import Path
 
 from lxml import etree
 
-from bbl import ITEM, bib_file, bib_names, label_names, with_compiled_list
+from bbl import ITEM, bib_file, bib_names, as_cited, label_names, only_cited, with_compiled_list
 from common import A, INPUTENC, M, MC, R, W, inside, note, read_text
-from flat_base import AFTER_REFS, CAPTION, CITE, END, EQ_LINK, KIND, LINK, LINK_END, LITERAL, MARK, MATH, MATH_ENVS, REFS_HEAD, REF_LIKE, ROW, STRUCK, SUB, SUP, UNLITERAL, VERBATIM, Block, Paper, Ref, Typed, fold, kind_of, number_with_letter, numbers  # noqa: F401  (some are used by the checkers through this module)
+from flat_base import AFTER_REFS, CAPTION, CITE, END, EQ_LINK, KIND, LINK, LINK_END, LITERAL, MARK, MATH, MATH_ENVS, PRE, REFS_HEAD, REF_LIKE, ROW, STRUCK, SUB, SUP, UNLITERAL, VERBATIM, Block, Paper, Ref, Typed, fold, kind_of, number_with_letter, numbers  # noqa: F401  (some are used by the checkers through this module)
 from mathconv import ACCENTS, BIGOPS, FONTS, FUNCS, IGNORED, MATRICES, SPACES, SYMBOLS
 from shapes import docx_links, docx_shapes, is_layout, tex_shapes, tex_tables
 from tex_read import ACCENT, DING, DROP_ARGS, KEEP_LAST, LETTERS, PASS, STYLES, SWITCHES
-from tex_source import DROP0, balanced, expand_macros, expand_units, read_macros, without_definitions
+from tex_short import expand_short_forms
+from tex_source import DROP0, balanced, expand_macros, expand_units, read_macros, without_definitions, without_lengths
 
 # ---------------------------------------------------------------- Word side
 def docx_math(el):
@@ -357,7 +358,7 @@ def tex_plain(s):
 
 
 BRACED = r'\{(?:[^{}]|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})*\}'
-DROPPED = re.compile(r'\\(?:Description|settopmatter|(?:counter|number)within\*?\s*' + BRACED + r'|label|bibliographystyle|bibliography|cmidrule(?:\([^)]*\))?|pagestyle|thispagestyle|graphicspath|color|rowcolor|cellcolor|cline|orcid|fontsize\s*' + BRACED + r'|includegraphics|vspace|hspace|addcontentsline\s*' + BRACED + r'\s*' + BRACED + r'|captionsetup|nocite|markboth\s*' + BRACED + r')\*?\s*(?:\[[^\]]*\])?\s*' + BRACED + r'|\\(?:setlength|addtolength|renewcommand|setcounter|addtocounter)\*?\s*(?:\\\w+|' + BRACED + r')\s*(?:' + BRACED + r'|\\\w+)')
+DROPPED = re.compile(r'\\(?:Description|settopmatter|newcolumntype\s*' + BRACED + r'(?:\s*\[\d\])?|definecolor\s*' + BRACED + r'\s*' + BRACED + r'|colorlet\s*' + BRACED + r'|(?:counter|number)within\*?\s*' + BRACED + r'|label|bibliographystyle|bibliography|cmidrule(?:\([^)]*\))?|pagestyle|thispagestyle|graphicspath|color|rowcolor|cellcolor|cline|orcid|fontsize\s*' + BRACED + r'|includegraphics|vspace|hspace|addcontentsline\s*' + BRACED + r'\s*' + BRACED + r'|captionsetup|nocite|markboth\s*' + BRACED + r')\*?\s*(?:\[[^\]]*\])?\s*' + BRACED + r'|\\(?:setlength|addtolength|renewcommand|setcounter|addtocounter)\*?\s*(?:\\\w+|' + BRACED + r')\s*(?:' + BRACED + r'|\\\w+)')
 SKIP_ARGS = re.compile(r'\\textcolor\s*' + BRACED + r'|\\multirow(?:\[\w\])?\s*' + BRACED + r'(?:\[[^\]]*\])?\s*' + BRACED + r'|\\multicolumn\s*' + BRACED + r'\s*' + BRACED + r'|\\(?:resizebox\*?\s*' + BRACED + r'|scalebox)\s*' + BRACED + r'|\\(?:foreignlanguage|parbox(?:\[\w\])?|colorbox|raisebox|rotatebox)\s*' + BRACED)
 SPACING = set('quad qquad newline linebreak hfill hspace vspace smallskip medskip bigskip par tab enspace space'.split())
 
@@ -368,6 +369,7 @@ PLAIN_TEXT = {*STYLES, *SWITCHES, *PASS, *DROP0, *DROP_ARGS, *KEEP_LAST} | set('
 
 def commands(s, maths=False, unknown=None):
     """Replace LaTeX commands by the characters they print."""
+    s = re.sub(r'\\(makecell|shortstack|thead)\*?\s*\[[^\]]*\]', r'\\\1', s)
     s = re.sub(r'\\\\(?:\s*\*)?(?:\s*\[[^\]]*\])?', ' ', SKIP_ARGS.sub('', DROPPED.sub('', s)))
     s = re.sub(r'\\begin\s*\{(?:minipage|adjustbox|spacing|subfigure|multicols|wrapfigure)\*?\}(?:\s*\[[^\]]*\])*\s*' + BRACED + r'(?:\s*' + BRACED + ')?', ' ', s)
     for env, (beg, end) in MATRICES.items():
@@ -422,7 +424,7 @@ def finish(s):
 
 
 CITES = re.compile(r'(\(\s*)?\\([a-zA-Z]*[cC]ite[a-zA-Z]*)\*?\s*(?:\[([^\]]*)\]\s*)?(?:\[([^\]]*)\]\s*)?\{([^}]*)\}(?(1)(\s*\))?)')
-REFS = re.compile(r'(?:(?<![A-Za-z\\])((?i:' + KIND + r')))?[\s~]*(?P<pair>\((?=\\ref\*?\s*\{[^}]*\}\)))?\\(?P<how>ref|eqref|autoref|[cC]ref|vref|subref)\*?\s*\{(?P<label>[^}]*)\}(?(pair)\))(?P<letter>[a-h](?![A-Za-z]))?')  # (\ref{x}) is the same as \eqref{x}
+REFS = re.compile(r'(?:(?<![A-Za-z\\])((?i:' + KIND + r')))?(?:[\s~]|\\[,;:! ])*(?P<pair>\((?=\\ref\*?\s*\{[^}]*\}\)))?\\(?P<how>ref|eqref|autoref|[cC]ref|vref|subref)\*?\s*\{(?P<label>[^}]*)\}(?(pair)\))(?P<letter>[a-h](?![A-Za-z]))?')  # (\ref{x}) is the same as \eqref{x}
 
 
 class TexText:
@@ -448,6 +450,8 @@ class TexText:
         textual = name in ('citet', 'textcite', 'citealt', 'shortcitea')
         lost = [k for k in keys if k not in self.paper.refs]
         text = (names if textual else '') + (pre + ' ' if pre else '') + (mark if not lost else '[?]' + mark) + (self.typed.note(finish(commands(post)).strip()) if post else '')
+        if pre and not m[1] and name in ('citep', 'parencite', 'autocite') and not re.fullmatch(PRE + r'[\s~]*', pre, re.I):
+            return f'({text})'  # these commands print the brackets themselves: (KS relation; [4])
         return text if name.startswith('citeyear') and m[1] and m[6] else (m[1] or '') + text + (m[6] or '')
 
     def names(self, key):
@@ -462,7 +466,7 @@ class TexText:
         labels = [x.strip() for x in m['label'].split(',')]
         kind = kind_of(m[1]) if m[1] else self.kinds.get(labels[0], '?')
         self.paper.mentions += [(kind, l + (LETTER + m['letter'] if m['letter'] else '')) for l in labels]
-        lead = re.match(r'[\s~]*', m[0])[0] if not m[1] else ''
+        lead = re.match(r'(?:[\s~]|\\[,;:! ])*', m[0])[0] if not m[1] else ''
         return lead + MARK[kind if m[1] or m['how'] in ('autoref', 'cref', 'Cref', 'vref') else '?']
 
     def __call__(self, s):
@@ -518,12 +522,13 @@ def label_kinds(body):
         if m[3] is not None:
             kinds[m[3]] = next((k for k in reversed(stack) if k), last)
         elif m[1] == 'begin':
-            stack.append('fig' if 'figure' in m[2] else 'tab' if 'table' in m[2] else 'eq' if re.fullmatch(MATH_ENVS + '|subequations', m[2]) else None)
+            stack.append('alg' if 'algorithm' in m[2] else 'fig' if 'figure' in m[2] else 'tab' if 'table' in m[2] else 'eq' if re.fullmatch(MATH_ENVS + '|subequations', m[2]) else None)
         elif m[1] and stack:
             stack.pop()
     return kinds
 
 
+AND_KEY = '\ue143'
 OFF = '\ue10f'  # a line whose number was switched off
 
 
@@ -558,7 +563,7 @@ NOTES = re.compile(r'\\(?:footnote|footnotetext|authornote|thanks|tablefootnote)
 def flatten_tex(path, superscript, top=None, aux=None):
     path = Path(path).resolve()
     top = Path(top).resolve() if top else path.parent
-    src = re.sub(r'\\IEEEauthorrefmark\b', r'\\textsuperscript', with_compiled_list(expand_units(load_source(path, top), []), path, top))
+    src = re.sub(r'\\IEEEauthorrefmark\b', r'\\textsuperscript', with_compiled_list(without_lengths(expand_units(expand_short_forms(load_source(path, top), path.parent, top), [])), path, top))
     macros = read_macros(src)
     pre, found, body = src.partition(r'\begin{document}')
     pre, body = (pre, body.split(r'\end{document}')[0]) if found else ('', src)
@@ -573,17 +578,20 @@ def flatten_tex(path, superscript, top=None, aux=None):
     for n in bib_names(src):
         p = bib_file(path.parent, n)
         if p.is_file() and inside(top, p):
-            refs.update(bib_refs(read_text(p)))
+            refs.update(as_cited(bib_refs(only_cited(read_text(p), src)), src))
         else:
             note(f'bibliography file not found: {n}')
     for m in re.finditer(ITEM.pattern + r'(.*?)(?=\\bibitem|\\end\{thebib)', body, re.S):
         refs[m[2].strip()] = Ref(re.sub(r'\s+', ' ', tex_plain(m[3])), **dict(zip(('names', 'cited_as'), label_names(tex_plain(m[1] or '')))))
     body = re.sub(r'\\begin\{thebibliography\}.*?\\end\{thebibliography\}', '\n\n', body, flags=re.S)
+    refs = {k.replace('&', AND_KEY): r for k, r in refs.items()}  # keys such as 2007A&A...469 must not end a table cell
+    body = CITES.sub(lambda m: m[0].replace(m[5], m[5].replace('&', AND_KEY)), body)
     counts = {'pictures': len(re.findall(r'\\includegraphics', body)), 'tables': len(tex_tables(body)), 'display equations': 0, 'footnotes': len(re.findall(r'\\(?:footnote|footnotetext|tablefootnote)\s*[\[{]', body)), 'title notes': len(re.findall(r'\\(?:thanks|authornote)\s*[\[{]', body))}
     links = [finish(x) for x in re.findall(LINK + '(.*?)' + LINK_END, body, re.S)]
     body = re.sub(LINK + '.*?' + LINK_END, '', body, flags=re.S)
     paper = Paper(refs, linked=True, links=links, nocite={k.strip() for m in re.finditer(r'\\nocite\s*\{([^}]*)\}', body) for k in m[1].split(',')})
     text, numbers = TexText(paper, label_kinds(body), superscript), []
+    body = re.sub(r'\\(?:makecell|shortstack|thead)\*?\s*(?:\[[^\]]*\]\s*)?(' + BRACED + ')', lambda m: re.sub(r'\\\\(?:\s*\[[^\]]*\])?', r'\\newline ', m[1]), body)  # lines of one cell
     body = re.sub(r'\\(?:subfloat|subfigure)\s*\[((?:[^\[\]{}]|' + BRACED + r')*)\]\s*(?=\{)', lambda m: r'\subcaption{%s} ' % m[1], body)
     body = re.sub(r'\\subcaptionbox\s*(' + BRACED + ')', r'\\subcaption\1 ', body)
     body = re.sub(r'\\begin\s*\{(' + MATH_ENVS + r')\*?\}(.*?)\\end\s*\{\1\*?\}|(?<!(?<!\\)\\)\\\[(.*?)\\\]|(?<!(?<!\\)\\)\$\$(.*?)(?<!(?<!\\)\\)\$\$', lambda m: maths_block(m, text.store, numbers), body, flags=re.S)

@@ -11,6 +11,7 @@ Whoever converted a paper is the worst person to check it. So reviewers are othe
 | 1 | **Scout** | template report and page text | always, unless the template has under 2 pages of rules: then do it yourself |
 | 1 | **Librarian** | lines under `CHECK BY HAND`, inventory | only when such lines are more than notes |
 | 2 | **Builders** | own section files, `rules.md` | only over 12 pages or 6 tables; one agent for each group of files |
+| 3 | **Layout Fixer** ([brief](../agents/layout-fixer.md)) | the measured faults and their places | when a wide or misplaced table, figure, box or algorithm is left; always between `guard.py save` and `guard.py check` |
 | 4 | **Eagle Eye** - layout | `layout.md`, `trouble.png`, the sheets | always |
 | 4 | **Gatekeeper** - format | `format.md`, `rules.md` | when `check` says CALL |
 | 4 | **Detail Hunter** - tables, maths, references | `tables.md`, the pages it names | when `check` says CALL |
@@ -22,6 +23,8 @@ Whoever converted a paper is the worst person to check it. So reviewers are othe
 `morph.py check` prints this list with CALL or skip for each reviewer. Send all calls of a stage in **one message**, so that they run at the same time. If your tool lets you choose, a smaller model is enough for the reviewers of stage 4; keep the best one for yourself and the Seal.
 
 ## Rules for every agent
+
+No agent writes text for the paper. Every agent that repairs a finished result (Layout Fixer) works between `guard.py save` and `guard.py check`: if anything but layout commands changed, all of its work is put back. What Builders make is compared with the original in stage 3.
 
 An agent sees nothing of this conversation. Start each brief with these lines and the full paths:
 

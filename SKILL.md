@@ -12,7 +12,7 @@ The scripts do the exact, repetitive work (reading, writing, comparing). Agents 
 
 ## Rules that matter most
 
-1. **Same text in, same text out. The author's words are not yours.** Write no new text: no sentence, heading, caption, abstract or keyword that is not in the input. Keep the author's own heading words; where a template environment would print another word (`acks` prints "Acknowledgments"), use a plain heading instead unless the template demands its own. Do not fix grammar, spelling, numbers, claims or references; do not add or drop a sentence. An author who finds one silently "improved" sentence has to re-read the whole paper. If you see a likely mistake, leave it as it is and list it in the final answer. This holds even when the Critic finds a section weak: its findings go to the author, never into the file. Only the user can ask for a change of wording, and that is a separate job after this one.
+1. **Same text in, same text out. The author's words are not yours.** Write no new text: no sentence, heading, caption, abstract or keyword that is not in the input. Keep the author's own heading words; where a template environment would print another word (`acks` prints "Acknowledgments"), use a plain heading instead unless the template demands its own. Do not fix grammar, spelling, numbers, claims or references; do not add or drop a sentence. An author who finds one silently "improved" sentence has to re-read the whole paper. If you see a likely mistake, leave it as it is and list it in the final answer. **PaperMorph generates no text at all**: journals reject papers for text written by a machine, so every agent may move, link and shape the author's words, never write any. This holds even when the Critic finds a section weak: its findings go to the author, never into the file. Only the user can ask for a change of wording, and that is a separate job after this one.
 2. **Ask before every download** (say the file, where from, its size if known) and before installing anything. Reading a web page is fine.
 3. **Never edit the template's own files** (`.cls`, `.sty`, `.bst`, the styles of a `.dotx`) and never overwrite the user's files. Work in a new folder.
 4. **Do not invent.** Missing DOI, ORCID, author address, keywords, a declaration the journal asks for: leave the template's field out or clearly marked, and tell the user. Fields the journal fills in (volume, article number, dates, editor) keep an obvious mark such as `X`, never the sample's values. A checklist or statement the author must answer is included empty and marked, not answered.
@@ -60,7 +60,9 @@ Read [references/council.md](references/council.md) before stage 1: it holds the
 - To LaTeX: follow [references/word-to-latex.md](references/word-to-latex.md) (`write_latex.py`, then assemble the template's main file). As soon as it builds, run `python SKILL/scripts/fit_equations.py RESULT/main.tex` once: it breaks equations that are wider than the column, without changing the maths.
 - To Word: follow [references/latex-to-word.md](references/latex-to-word.md) (`write_docx.py` with the template's styles or the measured spec).
 
-Word→Word and LaTeX→LaTeX use the same scripts: the reader follows the paper, the writer follows the output.
+**LaTeX to LaTeX: take the short way first.** Copy the author's own files and change only the frame: class, title block, abstract and keywords, citation package, bibliography style, float widths. Leave the body as the author wrote it; it cannot lose a word that way. Never retype a passage. Then run stage 3 as always. Use `write_latex.py` when the source is tied to its old class (many private commands or environments) or does not build with the new one. If the draft of the converter garbles one part, such as the title block, copy that part from the author's file instead of repairing the draft.
+
+Word→Word uses the same scripts: the reader follows the paper, the writer follows the output.
 
 For a long paper (more than about 12 pages or 6 tables) give the finishing work to several agents at once, each owning its own files (`sections/03-*.tex` belongs to one agent only). The main file, bibliography and shared settings stay with you, so that two agents never write the same file.
 
@@ -84,6 +86,16 @@ Acknowledgment => Acknowledgments # the acks environment prints the plural
 A line accepts only that text, not the rest of its paragraph. Never add one only to make the check quiet.
 
 What the lines of `check_parts.py` mean: `CITATION` = another reference is cited at that place; `COUNT` = fewer pictures, tables, formulas or equation numbers; `TABLE` = a cell stands in another column; `LINK LOST` = a web address is gone; for a reference it names the field that differs (year, given names, "et al.").
+
+### Repairs of the layout
+
+Wide tables, algorithms, boxes and drawings that the scripts could not fit go to the **Layout Fixer** ([agents/layout-fixer.md](agents/layout-fixer.md)), one agent for all of them. It always works behind the guard:
+
+```bash
+python SKILL/scripts/guard.py save RESULT -o WORK/guard-1      # before the agent starts
+python SKILL/scripts/guard.py check WORK/guard-1               # after it has finished
+```
+`SAME TEXT` means that only layout commands changed (the list is in `guard_source.py`; every other change of the source is refused). Exit code 2: close the program that holds a file open, then run `check` again. After `REFUSED` every change was put back: start again with a new folder and tell the agent which line was refused. Use the guard for **every** agent that repairs a finished result. Builders work before that point; stage 3 compares what they made with the original. The old text stays the measure: never save again to get a refused change through.
 
 ### Stage 4 - Council
 

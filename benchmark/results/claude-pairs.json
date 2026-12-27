@@ -1,0 +1,532 @@
+{
+ "2403.01207 with PaperMorph": {
+  "look": 8,
+  "tokens": 161869,
+  "tool_calls": 25,
+  "minutes": 13.3,
+  "errors": 0,
+  "undefined": 0,
+  "wide_over_5pt": 0,
+  "pages": 12,
+  "found": 99.5,
+  "back": 99.6,
+  "checker": [
+   174,
+   2,
+   0,
+   0,
+   1
+  ],
+  "parts": [
+   [
+    "references",
+    "101 -> 101"
+   ],
+   [
+    "citations",
+    "181 -> 181"
+   ],
+   [
+    "references",
+    "43 -> 43"
+   ],
+   [
+    "pictures",
+    "6 -> 6"
+   ],
+   [
+    "tables",
+    "0 -> 0"
+   ],
+   [
+    "display equations",
+    "0 -> 0"
+   ],
+   [
+    "footnotes",
+    "0 -> 0"
+   ],
+   [
+    "title notes",
+    "0 -> 0"
+   ]
+  ]
+ },
+ "2403.01207 plain Claude": {
+  "look": 7,
+  "tokens": 141447,
+  "tool_calls": 15,
+  "minutes": 11.2,
+  "errors": 0,
+  "undefined": 0,
+  "wide_over_5pt": 0,
+  "pages": 12,
+  "found": 99.6,
+  "back": 99.7,
+  "checker": [
+   174,
+   2,
+   0,
+   0,
+   0
+  ],
+  "parts": [
+   [
+    "references",
+    "101 -> 101"
+   ],
+   [
+    "citations",
+    "181 -> 181"
+   ],
+   [
+    "references",
+    "43 -> 43"
+   ],
+   [
+    "pictures",
+    "6 -> 6"
+   ],
+   [
+    "tables",
+    "0 -> 0"
+   ],
+   [
+    "display equations",
+    "0 -> 0"
+   ],
+   [
+    "footnotes",
+    "0 -> 0"
+   ],
+   [
+    "title notes",
+    "0 -> 0"
+   ]
+  ]
+ },
+ "2403.01223 with PaperMorph": {
+  "look": 7,
+  "tokens": 183029,
+  "tool_calls": 30,
+  "minutes": 14.2,
+  "errors": 0,
+  "undefined": 0,
+  "wide_over_5pt": 0,
+  "pages": 9,
+  "found": 98.9,
+  "back": 98.5,
+  "checker": [
+   241,
+   28,
+   1,
+   2,
+   1
+  ],
+  "parts": [
+   [
+    "references",
+    "24 -> 24"
+   ],
+   [
+    "citations",
+    "46 -> 46"
+   ],
+   [
+    "references",
+    "40 -> 40"
+   ],
+   [
+    "pictures",
+    "4 -> 4"
+   ],
+   [
+    "tables",
+    "1 -> 1"
+   ],
+   [
+    "display equations",
+    "32 -> 33"
+   ],
+   [
+    "footnotes",
+    "0 -> 0"
+   ],
+   [
+    "title notes",
+    "1 -> 2"
+   ]
+  ]
+ },
+ "2403.01223 plain Claude": {
+  "look": 8,
+  "tokens": 160024,
+  "tool_calls": 24,
+  "minutes": 14.2,
+  "errors": 0,
+  "undefined": 0,
+  "wide_over_5pt": 0,
+  "pages": 9,
+  "found": 98.3,
+  "back": 97.8,
+  "checker": [
+   241,
+   47,
+   3,
+   1,
+   5
+  ],
+  "parts": [
+   [
+    "references",
+    "24 -> 25"
+   ],
+   [
+    "citations",
+    "46 -> 47"
+   ],
+   [
+    "references",
+    "40 -> 40"
+   ],
+   [
+    "pictures",
+    "4 -> 4"
+   ],
+   [
+    "tables",
+    "1 -> 1"
+   ],
+   [
+    "display equations",
+    "32 -> 32"
+   ],
+   [
+    "footnotes",
+    "0 -> 0"
+   ],
+   [
+    "title notes",
+    "1 -> 2"
+   ]
+  ]
+ },
+ "2403.01226 with PaperMorph": {
+  "look": 8,
+  "tokens": 220687,
+  "tool_calls": 40,
+  "minutes": 12.1,
+  "errors": 0,
+  "undefined": 0,
+  "wide_over_5pt": 0,
+  "pages": 12,
+  "found": 90.4,
+  "back": 93.1,
+  "checker": [
+   798,
+   3,
+   2,
+   36,
+   2
+  ],
+  "parts": [
+   [
+    "references",
+    "65 -> 65"
+   ],
+   [
+    "citations",
+    "123 -> 123"
+   ],
+   [
+    "references",
+    "28 -> 28"
+   ],
+   [
+    "pictures",
+    "10 -> 10"
+   ],
+   [
+    "tables",
+    "8 -> 8"
+   ],
+   [
+    "display equations",
+    "10 -> 10"
+   ],
+   [
+    "footnotes",
+    "0 -> 0"
+   ],
+   [
+    "title notes",
+    "1 -> 1"
+   ]
+  ]
+ },
+ "2403.01226 plain Claude": {
+  "look": 7,
+  "tokens": 179451,
+  "tool_calls": 26,
+  "minutes": 12.8,
+  "errors": 0,
+  "undefined": 0,
+  "wide_over_5pt": 0,
+  "pages": 12,
+  "found": 90.8,
+  "back": 93.7,
+  "checker": [
+   798,
+   3,
+   1,
+   4,
+   2
+  ],
+  "parts": [
+   [
+    "references",
+    "65 -> 66"
+   ],
+   [
+    "citations",
+    "123 -> 124"
+   ],
+   [
+    "references",
+    "28 -> 28"
+   ],
+   [
+    "pictures",
+    "10 -> 10"
+   ],
+   [
+    "tables",
+    "8 -> 8"
+   ],
+   [
+    "display equations",
+    "10 -> 10"
+   ],
+   [
+    "footnotes",
+    "0 -> 0"
+   ],
+   [
+    "title notes",
+    "1 -> 1"
+   ]
+  ]
+ },
+ "2403.01227 with PaperMorph": {
+  "look": 8,
+  "tokens": 188546,
+  "tool_calls": 28,
+  "minutes": 8.3,
+  "errors": 0,
+  "undefined": 0,
+  "wide_over_5pt": 0,
+  "pages": 6,
+  "found": 94.8,
+  "back": 98.4,
+  "checker": [
+   178,
+   2,
+   0,
+   0,
+   3
+  ],
+  "parts": [
+   [
+    "references",
+    "21 -> 21"
+   ],
+   [
+    "citations",
+    "27 -> 27"
+   ],
+   [
+    "references",
+    "37 -> 37"
+   ],
+   [
+    "pictures",
+    "0 -> 0"
+   ],
+   [
+    "tables",
+    "0 -> 0"
+   ],
+   [
+    "display equations",
+    "65 -> 61"
+   ],
+   [
+    "footnotes",
+    "0 -> 0"
+   ],
+   [
+    "title notes",
+    "0 -> 2"
+   ]
+  ]
+ },
+ "2403.01227 plain Claude": {
+  "look": 7,
+  "tokens": 134662,
+  "tool_calls": 16,
+  "minutes": 6.6,
+  "errors": 0,
+  "undefined": 0,
+  "wide_over_5pt": 0,
+  "pages": 6,
+  "found": 95.0,
+  "back": 98.6,
+  "checker": [
+   178,
+   2,
+   0,
+   0,
+   3
+  ],
+  "parts": [
+   [
+    "references",
+    "21 -> 21"
+   ],
+   [
+    "citations",
+    "27 -> 27"
+   ],
+   [
+    "references",
+    "37 -> 37"
+   ],
+   [
+    "pictures",
+    "0 -> 0"
+   ],
+   [
+    "tables",
+    "0 -> 0"
+   ],
+   [
+    "display equations",
+    "65 -> 71"
+   ],
+   [
+    "footnotes",
+    "0 -> 0"
+   ],
+   [
+    "title notes",
+    "0 -> 1"
+   ]
+  ]
+ },
+ "word with PaperMorph": {
+  "look": 7,
+  "tokens": 193631,
+  "tool_calls": 35,
+  "minutes": 14.9,
+  "errors": 0,
+  "undefined": 0,
+  "wide_over_5pt": 0,
+  "pages": 17,
+  "found": 94.8,
+  "back": 95.5,
+  "checker": [
+   118,
+   27,
+   0,
+   0,
+   0
+  ],
+  "parts": [
+   [
+    "references",
+    "26 -> 26"
+   ],
+   [
+    "citations",
+    "0 -> 0"
+   ],
+   [
+    "references",
+    "0 -> 0"
+   ],
+   [
+    "pictures",
+    "4 -> 4"
+   ],
+   [
+    "tables",
+    "2 -> 2"
+   ],
+   [
+    "display equations",
+    "0 -> 0"
+   ],
+   [
+    "footnotes",
+    "0 -> 0"
+   ],
+   [
+    "title notes",
+    "0 -> 0"
+   ]
+  ]
+ },
+ "word plain Claude": {
+  "look": 6,
+  "tokens": 123098,
+  "tool_calls": 16,
+  "minutes": 7.8,
+  "errors": 0,
+  "undefined": 0,
+  "wide_over_5pt": 0,
+  "pages": 14,
+  "found": 99.6,
+  "back": 99.5,
+  "checker": [
+   118,
+   5,
+   0,
+   0,
+   0
+  ],
+  "parts": [
+   [
+    "references",
+    "26 -> 26"
+   ],
+   [
+    "citations",
+    "0 -> 0"
+   ],
+   [
+    "references",
+    "0 -> 0"
+   ],
+   [
+    "pictures",
+    "4 -> 4"
+   ],
+   [
+    "tables",
+    "2 -> 2"
+   ],
+   [
+    "display equations",
+    "0 -> 0"
+   ],
+   [
+    "footnotes",
+    "0 -> 0"
+   ],
+   [
+    "title notes",
+    "0 -> 0"
+   ]
+  ]
+ }
+}

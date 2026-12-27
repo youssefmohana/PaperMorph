@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import common  # noqa: F401  (sets the console to UTF-8)
@@ -28,7 +29,16 @@ def build_copy(tex, out):
         raise SystemExit(f'{source} holds more than 1 GB: put the paper in a folder of its own')
     skip = lambda folder, names: [n for n in names if (Path(folder) / n).resolve() == out or n in ('.git', '__pycache__') or (Path(folder) == source and n.startswith(tex.stem + '.') and Path(n).suffix not in ('.tex', '.bib', '.cls', '.sty', '.bst'))]
     shutil.copytree(source, target, ignore=skip)
+    pictures_for_pdflatex(target)
     return target / tex.name
+
+
+def pictures_for_pdflatex(folder):
+    """pdflatex reads no .eps itself, and here LaTeX may start no programs: convert the pictures before."""
+    tool = shutil.which('epstopdf')
+    waiting = [p for p in folder.rglob('*.eps') if not p.with_suffix('.pdf').is_file() and not p.with_name(p.stem + '-eps-converted-to.pdf').is_file()] if tool else []
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(lambda p: run([tool, f'--outfile={p.stem}-eps-converted-to.pdf', p.name], p.parent), waiting))
 
 
 def build_tex(tex, engine):

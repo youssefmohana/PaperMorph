@@ -15,6 +15,8 @@ python SKILL/scripts/write_latex.py WORK/paper.json -o OUT --cite natbib --colum
 
 OUT must be new or empty; nothing is overwritten. You get `front.tex` (title, authors, abstract, keywords as plain text), `sections/*.tex`, `references.bib`, `figures/` and a list of packages.
 
+**Algorithms and drawn figures** (`algorithm`, `lstlisting`, `tikzpicture`, boxes) of a LaTeX paper are kept as they are, because there is no other way to write them that keeps every sign. What they need (packages, colours, the author's own commands) is written to `paper-setup.tex`: put `\input{paper-setup}` before `\begin{document}` when that file exists. If one of its packages clashes with the class, take out that line and use what the class offers.
+
 ## 2. Build the main file from the template's sample file
 
 Copy the template's files into OUT, then make `main.tex` from its sample file. Keep its preamble; replace its content.

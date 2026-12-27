@@ -187,6 +187,11 @@ def plain(inl):
     return ''.join(parts)
 
 
+def with_nested(blocks):
+    """All blocks in reading order, also equations and algorithms that stand inside a list item."""
+    return [x for b in blocks for x in (b, *(i['block'] for i in b.get('items') or [] if i.get('block')))]
+
+
 def walk_inlines(blocks):
     """Yield (owner, key) for every inline list so callers can replace it."""
     for b in blocks:
@@ -196,6 +201,7 @@ def walk_inlines(blocks):
         if b['type'] == 'list':
             for item in b['items']:
                 yield item, 'inl'
+                yield from walk_inlines([item['block']] if item.get('block') else [])
         if b.get('rows'):
             for row in b['rows']:
                 for cell in row:

@@ -6,7 +6,7 @@ from common import INPUTENC, inside, read_text
 
 DROP0 = set('centering raggedright raggedleft noindent indent maketitle newpage clearpage cleardoublepage pagebreak nopagebreak bigskip medskip smallskip par hfill vfill tiny scriptsize footnotesize small normalsize large Large LARGE huge Huge normalfont rmfamily sffamily mdseries upshape selectfont '
             'toprule midrule bottomrule hline appendix appendices balance flushbottom raggedbottom sloppy fussy frenchspacing protect relax break nobreak allowbreak leavevmode null strut ignorespaces unskip and AND And IEEEpeerreviewmaketitle endfirsthead endhead endfoot endlastfoot '
-            'printbibliography tableofcontents listoffigures listoftables onecolumn twocolumn linenumbers doublespacing singlespacing frontmatter mainmatter backmatter arraybackslash xspace bf it em hrulefill dotfill ttfamily itshape bfseries scshape columnbreak qed qedhere'.split())
+            'printbibliography tableofcontents listoffigures listoftables onecolumn twocolumn linenumbers doublespacing singlespacing frontmatter mainmatter backmatter arraybackslash xspace bf it em hrulefill dotfill ttfamily itshape bfseries scshape columnbreak qed qedhere affiliations emails name addr center makeatletter makeatother begingroup endgroup bgroup egroup'.split())
 
 
 def verb_text(m):
@@ -55,6 +55,125 @@ def expand_inputs(path, report, root=None, depth=0, encoding=None, top=None):
             return ''
         return expand_inputs(found, report, root, depth + 1, encoding, top)
     return re.sub(r'\\(?:input|include|subfile)\s*\{([^}]+)\}', include, text)
+
+
+LENGTH = re.compile(r'\\(?:hangindent|hangafter|parindent|parskip|baselineskip|leftskip|rightskip|tabcolsep|arraycolsep|abovedisplayskip|belowdisplayskip|textfloatsep|floatsep|intextsep|hsize|itemsep|topsep|vskip|hskip|kern)(?![A-Za-z])[ \t]*=?[ \t]*-?(?:[\d.]+[ \t]*(?:pt|em|ex|cm|mm|in|bp|pc|sp)?|[\d.]*\\[A-Za-z]+)(?:[ \t]*(?:plus|minus)[ \t]*-?[\d.]+[ \t]*(?:pt|em|ex|cm|mm|in|fill?))*')
+
+
+def without_lengths(s):
+    """Plain TeX that prints nothing: distances such as \\hangindent=1em. A row that ends with \\cr ends like any other, and \\if.. is settled."""
+    s = re.sub(r'(?<!\\)\\cr(?![A-Za-z])', r'\\\\', LENGTH.sub('', closed_groups(common_forms(s))))
+    return settle_counters(re.sub(r'\\let\s*\\(?:thefootnote|\w*footnote)\s*=?\s*\\\w+', '', settle_ifs(s)))
+
+
+def common_forms(s):
+    """Other ways to write the same command: \\begin {abstract}, \\multirow{2}*{..}, and the title commands of some journals."""
+    s = re.sub(r'\\(begin|end)[ \t]+\{', r'\\\1{', s)
+    s = re.sub(r'(\\multirow\s*\{[^{}]*\})\s*\*\s*\{', r'\1{*}{', s)
+    s = apart(re.sub(r'(&\s*)\$\$(?=\s*(?:&|\\\\))', r'\1', s))  # an empty formula in a cell
+    theorems = '|'.join({'theorem', 'lemma', 'corollary', 'proposition', 'definition', *re.findall(r'\\newtheorem\*?\s*\{(\w+)\}', s)})
+    s = re.sub(r'(\\begin\{(?:%s)\}\s*(?:\[[^\]]*\])?)(?!\s*(?:\[|\\label))((?:(?!\\begin|\\end|\\label).){1,2000}?)(\\label\s*\{[^{}]*\})' % theorems, r'\1\3\2', s, flags=re.S)  # the label of a theorem may stand behind its text
+    s = re.sub(r'\\icmltitle\s*(?=\{)', r'\\title', re.sub(r'\\KeyWords\s*(?=\{)', r'\\keywords', s))
+    return re.sub(r'\\altaffilmark\s*(?=\{)', r'\\textsuperscript', re.sub(r'\\altaffiltext\s*\{([^{}]*)\}\s*\{', r'\\affiliation{\\textsuperscript{\1}', s))
+
+
+def apart(s):
+    """$a$$b$ is two formulas in a line, not the start of a display: a {} goes between them."""
+    head, found, body = s.partition(r'\begin{document}')
+    if not found:
+        return s
+    state = {'inline': False}
+
+    def sign(m):
+        if m[0][0] == '\\':
+            return m[0]
+        if m[0] == '$':
+            state['inline'] = not state['inline']
+        elif m[0] == '$$' and state['inline']:
+            return '${}$'
+        elif m[0][0] == '\n':  # a formula in a line never holds an empty line
+            state['inline'] = False
+        return m[0]
+    return head + found + re.sub(r'\\.|\$\$|\$|\n[ \t]*\n', sign, body, flags=re.S)
+
+
+def closed_groups(s):
+    """A brace that is opened and never closed does not trouble LaTeX, but it would hide the rest of the paper from a reader that matches braces."""
+    head, found, body = s.partition(r'\begin{document}')
+    if not found:
+        return s
+    waiting = []
+    for m in re.finditer(r'\\.|[{}]', body, re.S):
+        if m[0] == '{':
+            waiting.append(m.start())
+        elif m[0] == '}' and waiting:
+            waiting.pop()
+    for i in reversed(waiting):
+        body = body[:i] + body[i + 1:]
+    return head + found + body
+
+
+def settle_counters(s):
+    """Counters that the author made and counts by hand: \\newcounter{Aff} \\stepcounter{Aff} \\affil[\\theAff]{..}. Each \\theAff becomes its number."""
+    values = {n: 0 for n in re.findall(r'\\newcounter\s*\{(\w+)\}(?!\s*\[)', s)}
+    inside = ' '.join(re.findall(r'\\(?:(?:re)?newcommand|def|(?:re)?newenvironment|providecommand|newtheorem|NewDocumentCommand)\b.*', s) + re.findall(r'\\refstepcounter\s*\{\w+\}|\\usecounter\s*\{\w+\}', s))
+    values = {n: 0 for n in values if n.isalpha() and not re.search(r'(?<![A-Za-z])(?:the)?%s(?![A-Za-z])' % n, inside)}
+    if not values:
+        return s
+    names = '|'.join(sorted(values, key=len, reverse=True))
+    number = r'\{\s*(-?\d+|\\(?:the|value\s*\{)\s*(?:%s)\}?)\s*\}' % names
+
+    def step(m):
+        if m['new']:
+            return ''
+        if m['shown']:
+            return str(values[m['shown']])
+        name = m['step'] or m['name']
+        given = re.sub(r'\\the|\\value\s*\{|[\s}]', '', m['by'] or '1')
+        given = values[given] if given in values else int(given)
+        values[name] = given if m['what'] == 'set' else values[name] + given
+        return ''
+    return re.sub(r'\\newcounter\s*\{(?P<new>%s)\}|\\stepcounter\s*\{(?P<step>%s)\}|\\(?P<what>set|addto)counter\s*\{(?P<name>%s)\}\s*%s|\\the(?P<shown>%s)(?![A-Za-z])' % (names, names, names, number.replace('(-?', '(?P<by>-?', 1), names), step, s)
+
+
+NO_FI = ('iff', 'ifthenelse', 'iftoggle', 'ifbool', 'ifblank', 'ifstrequal', 'ifstrempty', 'ifdefstring', 'ifdefempty')  # they have no \fi
+
+
+def end_of_if(s, start):
+    r"""(its \else or None, its \fi or None) for the condition that begins before `start`."""
+    depth, middle = 1, None
+    for t in re.compile(r'\\(if[A-Za-z@]*|else|fi)(?![A-Za-z@])[ \t]*').finditer(s, start):
+        if t[1] in NO_FI:
+            continue
+        depth += t[1].startswith('if') - (t[1] == 'fi')
+        middle = t if t[1] == 'else' and depth == 1 and not middle else middle
+        if not depth:
+            return middle, t
+    return middle, None
+
+
+def settle_ifs(s):
+    r"""The author's own switches, in the order of the text: \newif\ifdraft, \drafttrue, \ifdraft A \else B \fi.
+    \ificcvfinal and the like come from the class: the final version."""
+    on = {n: n.endswith('final') for n in re.findall(r'\\if(\w+final)\b', s)} | {n: False for n in re.findall(r'\\newif\s*\\if([A-Za-z]+)', s)}
+    if not on:
+        return s
+    names = '|'.join(map(re.escape, on))
+    step = re.compile(r'\\newif\s*\\if[A-Za-z]+|\\(?P<name>%s)(?P<value>true|false)(?![A-Za-z])|\\if(?P<asked>%s)(?![A-Za-z])[ \t]*' % (names, names))
+    pos = 0
+    while m := step.search(s, pos):
+        pos, keep, after = m.start(), '', m.end()
+        if m['name']:
+            on[m['name']] = m['value'] == 'true'
+        elif m['asked']:
+            middle, end = end_of_if(s, m.end())
+            if not end:
+                pos = m.end()
+                continue
+            yes, no = s[m.end():(middle or end).start()], s[middle.end():end.start()] if middle else ''
+            keep, after = yes if on[m['asked']] else no, end.end()
+        s = s[:pos] + keep + s[after:]
+    return s
 
 
 UNIT = dict(x.split(':') for x in ('metre:m meter:m gram:g second:s ampere:A kelvin:K mole:mol candela:cd hertz:Hz newton:N pascal:Pa joule:J watt:W coulomb:C volt:V farad:F ohm:Ω siemens:S weber:Wb tesla:T henry:H '
@@ -120,6 +239,9 @@ DEFINITION = re.compile(r'\\(?:(?:re)?newcommand|providecommand|DeclareRobustCom
 
 def without_definitions(s):
     """The text without its \\newcommand and \\def lines, which print nothing: some papers load their macros after \\begin{document}."""
+    while m := re.search(r'\\(?:re)?newenvironment\*?\s*\{\w+\*?\}\s*(?:\[[^\]]*\]\s*){0,2}(?=\{)', s):
+        rest = re.compile(r'\s*').match(s, balanced(s, m.end())).end()  # the beginning, then the end of the environment
+        s = s[:m.start()] + s[balanced(s, rest) if s[rest:rest + 1] == '{' else rest:]
     out, pos = [], 0
     while m := DEFINITION.search(s, pos):
         out.append(s[pos:m.start()])
@@ -136,6 +258,8 @@ def read_macros(s):
         macros[m[1]] = (0, None, s[m.end() + 1:balanced(s, m.end()) - 1])
     for m in re.finditer(r'\\DeclareMathOperator(\*?)\s*\{?\\([A-Za-z]+)\}?\s*(?=\{)', s):
         macros[m[2]] = (0, None, r'\operatorname%s{%s}' % (m[1], s[m.end() + 1:balanced(s, m.end()) - 1]))
+    macros = {k: (n, d, '' if not n else '#1') if '@setfontsize' in body else (n, d, body) for k, (n, d, body) in macros.items()}  # a letter size of the author
+    macros = {k: v for k, v in macros.items() if not re.search(r'\\%s(?![A-Za-z@])' % re.escape(k), v[2])}  # it wraps the command of the same name
     return {k: v for k, v in macros.items() if k not in DROP0 and not k.startswith('the')}
 
 

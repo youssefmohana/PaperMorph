@@ -1,0 +1,502 @@
+[
+ {
+  "id": "2403.00789",
+  "blocks": 110,
+  "chg": [
+   1,
+   0,
+   0,
+   2
+  ],
+  "unk": "\\date \\offprints",
+  "refs": "38 -> 38",
+  "cites": "95 -> 95",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 94.5,
+  "back": 98.6,
+  "s": 63
+ },
+ {
+  "id": "2403.00803",
+  "blocks": 380,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": null,
+  "refs": "33 -> 33",
+  "cites": "57 -> 57",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 91.1,
+  "back": 94.1,
+  "s": 58
+ },
+ {
+  "id": "2403.00827",
+  "blocks": 813,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": null,
+  "refs": "27 -> 27",
+  "cites": "40 -> 40",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 12,
+  "found": 90.0,
+  "back": 94.6,
+  "s": 70
+ },
+ {
+  "id": "2403.00897",
+  "blocks": 318,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": null,
+  "refs": "28 -> 28",
+  "cites": "71 -> 71",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 87.8,
+  "back": 95.1,
+  "s": 46
+ },
+ {
+  "id": "2403.00990",
+  "blocks": 675,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": null,
+  "refs": "87 -> 87",
+  "cites": "130 -> 130",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 86.5,
+  "back": 88.3,
+  "s": 65
+ },
+ {
+  "id": "2403.00999",
+  "blocks": 621,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": null,
+  "refs": "33 -> 33",
+  "cites": "110 -> 110",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 89.6,
+  "back": 93.7,
+  "s": 52
+ },
+ {
+  "id": "2403.01053",
+  "blocks": 351,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": null,
+  "refs": "54 -> 54",
+  "cites": "82 -> 82",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 90.1,
+  "back": 92.7,
+  "s": 40
+ },
+ {
+  "id": "2403.01127",
+  "blocks": 73,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": null,
+  "refs": "35 -> 35",
+  "cites": "42 -> 42",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 97.9,
+  "back": 99.6,
+  "s": 27
+ },
+ {
+  "id": "2403.01196",
+  "blocks": 190,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": null,
+  "refs": "15 -> 15",
+  "cites": "20 -> 20",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 94.1,
+  "back": 96.7,
+  "s": 36
+ },
+ {
+  "id": "2403.01202",
+  "blocks": 460,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": null,
+  "refs": "228 -> 228",
+  "cites": "335 -> 335",
+  "parts": "1",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 92.2,
+  "back": 98.3,
+  "s": 64
+ },
+ {
+  "id": "2403.01207",
+  "blocks": 73,
+  "chg": [
+   3,
+   0,
+   0,
+   3
+  ],
+  "unk": "\\SI \\date \\ead \\sep",
+  "refs": "101 -> 101",
+  "cites": "181 -> 181",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 99.1,
+  "back": 99.1,
+  "s": 44
+ },
+ {
+  "id": "2403.01223",
+  "blocks": 217,
+  "chg": [
+   5,
+   0,
+   0,
+   4
+  ],
+  "unk": "\\advance \\displaystyle \\hrule",
+  "refs": "24 -> 24",
+  "cites": "46 -> 46",
+  "parts": "4",
+  "err": 0,
+  "undef": 0,
+  "wide": 1,
+  "found": 96.8,
+  "back": 98.7,
+  "s": 34
+ },
+ {
+  "id": "2403.01226",
+  "blocks": 688,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": "\\flushright",
+  "refs": "65 -> 65",
+  "cites": "123 -> 123",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 12,
+  "found": 90.0,
+  "back": 93.1,
+  "s": 49
+ },
+ {
+  "id": "2403.01227",
+  "blocks": 157,
+  "chg": [
+   1,
+   0,
+   1,
+   2
+  ],
+  "unk": "\\affilnum \\corrauth \\runninghead",
+  "refs": "21 -> 21",
+  "cites": "27 -> 27",
+  "parts": "0",
+  "err": 1,
+  "undef": 0,
+  "wide": 6,
+  "found": 92.4,
+  "back": 95.1,
+  "s": 32
+ },
+ {
+  "id": "2403.01307",
+  "blocks": 42,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": null,
+  "refs": "33 -> 33",
+  "cites": "77 -> 77",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 99.4,
+  "back": 95.1,
+  "s": 35
+ },
+ {
+  "id": "2403.01328",
+  "blocks": 175,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": "\\onecolumngrid",
+  "refs": "30 -> 30",
+  "cites": "46 -> 46",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 97.5,
+  "back": 92.1,
+  "s": 45
+ },
+ {
+  "id": "2403.01342",
+  "blocks": 242,
+  "chg": [
+   1,
+   1,
+   0,
+   1
+  ],
+  "unk": "\\rm",
+  "refs": "23 -> 23",
+  "cites": "34 -> 34",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 96.4,
+  "back": 96.4,
+  "s": 45
+ },
+ {
+  "id": "2403.01443",
+  "blocks": 58,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": "\\date \\sl \\today",
+  "refs": "57 -> 57",
+  "cites": "71 -> 71",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 94.3,
+  "back": 84.5,
+  "s": 91
+ },
+ {
+  "id": "2403.01487",
+  "blocks": 555,
+  "chg": [
+   0,
+   0,
+   1,
+   7
+  ],
+  "unk": "\\icmlEqualContribution \\icmlaffiliation \\icmlauthor \\icmlcorrespondingauthor \\icmlkeywords \\icmlsetsymbol \\printAffiliationsAndNotice",
+  "refs": "55 -> 55",
+  "cites": "106 -> 106",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 91.3,
+  "back": 95.8,
+  "s": 35
+ },
+ {
+  "id": "2403.01492",
+  "blocks": 239,
+  "chg": [
+   2,
+   0,
+   0,
+   0
+  ],
+  "unk": "\\date",
+  "refs": "12 -> 12",
+  "cites": "35 -> 35",
+  "parts": "0",
+  "err": 0,
+  "undef": 2,
+  "wide": 1,
+  "found": 98.2,
+  "back": 98.0,
+  "s": 36
+ },
+ {
+  "id": "2403.01503",
+  "blocks": 163,
+  "chg": [
+   1,
+   0,
+   0,
+   0
+  ],
+  "unk": null,
+  "refs": "48 -> 48",
+  "cites": "84 -> 84",
+  "parts": "1",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 90.9,
+  "back": 96.5,
+  "s": 35
+ },
+ {
+  "id": "2403.01522",
+  "blocks": 87,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": "\\date \\today",
+  "refs": "120 -> 120",
+  "cites": "152 -> 152",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 98.9,
+  "back": 95.5,
+  "s": 33
+ },
+ {
+  "id": "2403.01525",
+  "blocks": 67,
+  "chg": [
+   0,
+   0,
+   1,
+   2
+  ],
+  "unk": "\\date \\preprint \\today",
+  "refs": "45 -> 45",
+  "cites": "55 -> 55",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 99.7,
+  "back": 97.1,
+  "s": 37
+ },
+ {
+  "id": "2403.01573",
+  "blocks": 66,
+  "chg": [
+   6,
+   0,
+   0,
+   1
+  ],
+  "unk": "\\Molar \\SI \\liter \\micro \\milli \\min \\per \\s",
+  "refs": "20 -> 20",
+  "cites": "37 -> 37",
+  "parts": "4",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 98.4,
+  "back": 97.3,
+  "s": 41
+ },
+ {
+  "id": "2403.01575",
+  "blocks": 73,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": null,
+  "refs": "25 -> 25",
+  "cites": "32 -> 32",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 90.8,
+  "back": 95.9,
+  "s": 31
+ }
+]

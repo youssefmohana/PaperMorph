@@ -10,12 +10,15 @@ from pathlib import Path
 
 from common import load_json, plain, printed, save_json, slug, walk_inlines
 from mathconv import CHAR_TO_TEX, TEXT_SPECIAL as SPECIAL, tex_chars
+from tex_keep import written
 from refs import MONTHS, cite_text, draft_entry, flat, link_document
 
+MATHS_PACKAGES = {r'\color': 'xcolor', r'\textcolor': 'xcolor', r'\begin{subfigure}': 'subcaption', r'\mathbbm': 'bbm', r'\mathds': 'dsfont', r'\mathscr': 'mathrsfs', r'\bm': 'bm', r'\llbracket': 'stmaryrd', r'\coloneqq': 'mathtools', r'\prescript': 'mathtools', r'\cancel': 'cancel', r'\slashed': 'slashed',
+                  r'\dv': 'physics', r'\pdv': 'physics', r'\ket': 'braket', r'\braket': 'braket', r'\nicefrac': 'nicefrac', r'\sfrac': 'xfrac', r'\mathfrak': 'amssymb', r'\eur': 'eurosym'}
 LINE_LETTERS = 90  # letters in a line over the full page width
 LONGEST_WORD = 24  # letters; anything longer, such as a web address, breaks anyway
 
-CHARS = {'“': '``', '”': "''", '„': r'\quotedblbase{}', '‘': '`', '’': "'", '–': '--', '—': '---', '‑': '-', '\xa0': '~', '\u2009': r'\,', '\u202f': r'\,', '\u200b': '', '\xad': r'\-', '…': r'\ldots{}', '\t': ' ', '•': r'\textbullet{}',
+CHARS = {'\u2003': r'\quad ', '\u2002': r'\enspace ', '“': '``', '”': "''", '„': r'\quotedblbase{}', '‘': '`', '’': "'", '–': '--', '—': '---', '‑': '-', '\xa0': '~', '\u2009': r'\,', '\u202f': r'\,', '\u200b': '', '\xad': r'\-', '…': r'\ldots{}', '\t': ' ', '•': r'\textbullet{}',
          '✓': r'\ding{51}', '✔': r'\ding{52}', '✗': r'\ding{55}', '✘': r'\ding{56}', '×': r'$\times$', '†': r'\dag{}', '‡': r'\ddag{}', '§': r'\S{}', '¶': r'\P{}', '©': r'\textcopyright{}', '®': r'\textregistered{}',
          '™': r'\texttrademark{}', '°': r'\textdegree{}', '€': r'\texteuro{}', '£': r'\pounds{}', '<': r'$<$', '>': r'$>$', '|': r'$|$', '−': '$-$', '½': r'$\frac{1}{2}$', '¼': r'$\frac{1}{4}$', '¾': r'$\frac{3}{4}$', '\u2011': '-'}
 SUPER = dict(zip('⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻', [*'0123456789+', '$-$']))
@@ -100,9 +103,11 @@ class LatexWriter:
             name = {'citeyearpar': 'parencite*', 'citealt': 'cite', 'citealp': 'cite'}.get(name, name) if self.cite == 'biblatex' else name
             return out + '\\%s%s{%s}' % (name, extra, keys)
         if mode in ('author', 'year', 'yearpar', 'alt', 'textual') and self.cite == 'cite':
-            who, year = cite_text(next(x for x in self.doc['refs'] if x['key'] == r['keys'][0]), lambda v: re.sub(r'[{}]', '', v))
+            entries = {x['key']: x for x in self.doc['refs']}
+            found = [cite_text(entries[k], lambda v: re.sub(r'[{}]', '', v)) for k in r['keys'] if k in entries] or [('', '')]
+            who, year = (', '.join(x) for x in zip(*found))
             shown = {'author': who, 'year': year, 'yearpar': f'({year})'}.get(mode, who + '~')
-            return out + esc(shown).replace(r'\textasciitilde{}', '~') + ('\\cite%s{%s}' % (extra, keys) if mode in ('alt', 'textual') else '')
+            return out + esc(shown).replace(r'\textasciitilde{}', '~') + ('\\cite%s{%s}' % (extra, keys) if mode in ('alt', 'textual') else '~\\cite{%s}' % keys if mode in ('year', 'yearpar') else '')  # a year alone would lose its link
         if self.cite == 'cite' and r.get('joined'):  # the same typed bracket goes on: (see [4, p. 14], [6])
             before, close = (out.rstrip()[:-1], ')') if out.rstrip().endswith(')') else (out.rstrip(), '')
             return before + ', ' + (pre + '~' if pre else '') + '\\cite%s{%s}' % (f'[{post}]' if post else '', keys) + close
@@ -140,6 +145,8 @@ class LatexWriter:
             elif kind == 'image':
                 out += '\\includegraphics[width=\\linewidth]{figures/%s}' % self.graphic(r['src'])
             elif kind == 'math':
+                if not r['latex'].strip():
+                    continue  # an empty $ $ would start a display
                 out = next_to(out, '$%s$' % r['latex'])
             elif kind == 'cite':
                 out = self.citation(r, out)
@@ -172,7 +179,7 @@ class LatexWriter:
 
     def list(self, b):
         out, open_ = [], []
-        for item in b['items']:
+        for at, item in enumerate(b['items']):
             depth = min(item.get('level', 0), len(open_), 3) + 1
             env = 'enumerate' if item.get('ordered', b['ordered']) else 'itemize'
             while len(open_) > depth or (len(open_) == depth and open_[-1] != env and depth > 1):
@@ -183,12 +190,24 @@ class LatexWriter:
                 if b.get('start') and depth == 1 and env == 'enumerate' and len(out) == 1:
                     out.append('  \\setcounter{enumi}{%d}' % (b['start'] - 1))
             if item.get('cont'):  # the item goes on after a list inside it
-                out.append('\n' + '  ' * depth + self.inline(item['inl']))
+                out += self.inside_item(b['items'], at, '  ' * depth)
                 continue
             out.append('  ' * depth + '\\item ' + re.sub(r'^\[', '{[}', self.inline(item['inl'])))
         while open_:
             out.append('  ' * (len(open_) - 1) + '\\end{%s}' % open_.pop())
         return '\n'.join(out) + '\n'
+
+    def inside_item(self, items, at, indent):
+        """What follows the first text of a list item: an equation, an algorithm, or more text."""
+        block, before = items[at].get('block'), items[at - 1].get('block')
+        if not block:
+            text = self.inline(items[at]['inl'])
+            return [('' if before and before['type'] == 'equation' and text[:1].islower() else '\n') + indent + text]
+        if not block.get('group'):
+            return [self.block(block).rstrip('\n')]
+        if before and before.get('group') == block['group']:
+            return []  # written with the first line of its group
+        return [self.equation_group([i['block'] for i in items[at:] if (i.get('block') or {}).get('group') == block['group']]).rstrip('\n')]
 
     def equation(self, b):
         label = '\n  \\label{%s}' % b['label'] if b.get('label') else ''
@@ -213,6 +232,8 @@ class LatexWriter:
         return ['  \\par\\smallskip{\\footnotesize ' + self.inline(b['note']) + '}'] if b.get('note') else []
 
     def figure(self, b):
+        if b.get('tex'):
+            return written(b, self.inline, self.columns)
         count = len(b['images']) or max((len(r) for r in b.get('rows') or []), default=1)
         wide = self.columns == 2 and b.get('wide', count > 1)
         env, width = 'figure*' if wide else 'figure', '\\linewidth' if count == 1 else '%.2f\\linewidth' % (0.96 / self.per_row(count, wide))
@@ -227,7 +248,7 @@ class LatexWriter:
             per_row = self.per_row(len(sizes), wide)
             lines = [self.subfigure(b['images'][i:i + n], sub, '%.2f' % (0.96 / per_row)) for i, n, sub in zip(starts, sizes, b['subs'])]
             b = {**b, 'note': b.get('rest')}
-        lines[-1] += '\n'.join([''] + self.note_line(b))
+        lines = [*lines[:-1], '\n'.join([*lines[-1:], *self.note_line(b)])]
         return '\\begin{%s}%s\n  \\centering\n%s\n  \\caption{%s}\n  \\label{%s}\n\\end{%s}\n' % (env, self.place(env), self.in_rows(lines, wide) if len(b['images']) > 1 and not b.get('rows') else '%\n'.join(lines), self.inline(b['caption']), b['label'], env)
 
     def place(self, env):
@@ -361,6 +382,8 @@ class LatexWriter:
         return '\\begin{quote}\n%s\n\\end{quote}\n' % body if b.get('role') == 'quote' else body + '\n'
 
     def code(self, b):
+        if b.get('tex'):
+            return written(b, self.inline, self.columns)
         text = b.get('text') or plain(b['inl'])
         if r'\end{verbatim' in text.replace(' ', ''):  # would end the environment early
             return '\\begin{flushleft}\\ttfamily\n%s\n\\end{flushleft}\n' % '\\\\\n'.join(re.sub(r' (?= )|^ ', '~', esc(line)) or '~' for line in text.split('\n'))
@@ -526,9 +549,13 @@ def main():
         (out / 'references.tex').write_text(verbatim_bibliography(writer, doc['refs']), encoding='utf-8', newline='\n')
     if a.spec:
         (out / 'preamble.tex').write_text(preamble_from_spec(load_json(a.spec)), encoding='utf-8', newline='\n')
+    if doc.get('setup'):
+        (out / 'paper-setup.tex').write_text('\n'.join(doc['setup']) + '\n', encoding='utf-8', newline='\n')
+        writer.report.append('paper-setup.tex holds what the algorithms of the paper need: \\input it before \\begin{document}')
     used = ''.join(p.read_text(encoding='utf-8') for p in out.glob('**/*.tex'))
     if re.search(r'[^\x00-\x7f]', used + bib_text(doc['refs'])):
         writer.packages.add('[T1]fontenc')  # letters such as ð, þ and đ do not exist in LaTeX's old default encoding
+    writer.packages |= {package for command, package in MATHS_PACKAGES.items() if re.search(re.escape(command) + '(?![A-Za-z])', used)}
     packages = sorted(writer.packages | ({'pifont'} if r'\ding' in used else set()) | ({'amssymb', 'amsmath'} if '$' in used else set()))
     save_json(out / 'write_report.json', {'sections': parts, 'packages': packages, 'report': doc['report'] + writer.report})
     print('sections:', *parts, sep='\n  ')

@@ -388,6 +388,9 @@ class DocxWriter(TableWriter):
         deep = any(x.get('level') for x in b['items'])
         for at, item in enumerate(b['items']):
             level, ordered = min(item.get('level', 0), 8), bool(item.get('ordered', b['ordered']))
+            if item.get('block'):
+                getattr(self, item['block']['type'])(item['block'])
+                continue
             if item.get('cont'):  # the item goes on after a list inside it, without a new number
                 self.paragraph('body', item['inl']).paragraph_format.left_indent = Mm(6 * (level + 1))
                 continue

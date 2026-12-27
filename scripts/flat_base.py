@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 # Private characters stand for things whose printed form belongs to the template.
 CITE, SUP, SUB, MATH, END, ROW = '\ue100', '\ue106', '\ue107', '\ue108', '\ue109', '\ue10a'
 STRUCK, LINK, LINK_END, EQ_LINK = '\ue10b', '\ue10c', '\ue10d', '\ue10e'  # struck-through words; the hidden target of a link; before a number that is linked to an equation
-MARK = {'fig': '\ue101', 'tab': '\ue102', 'sec': '\ue103', 'eq': '\ue104', '?': '\ue105'}
+MARK = {'fig': '\ue101', 'tab': '\ue102', 'sec': '\ue103', 'eq': '\ue104', 'alg': '\ue142', '?': '\ue105'}
 LITERAL = {c: chr(0xe200 + i) for i, c in enumerate('\\{}$&%#_^~\n')}
 UNLITERAL = {v: k if k != '\n' else ' ' for k, v in LITERAL.items()}
 KIND = r'(?:Figures?|Figs?\.?|Tables?|Tabs?\.|Sections?|Secs?\.|§+|Equations?|Eqs?\.?|Appendix|Appendices)'

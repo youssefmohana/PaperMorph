@@ -11,14 +11,14 @@
 <p align="center">
   <a href="#quick-start">Quick start</a> &nbsp;•&nbsp;
   <a href="#features">Features</a> &nbsp;•&nbsp;
-  <a href="#tried-on-published-papers">Results</a> &nbsp;•&nbsp;
+  <a href="#with-and-without-papermorph">Benchmark</a> &nbsp;•&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;•&nbsp;
   <a href="#guides">Guides</a> &nbsp;•&nbsp;
   <a href="#limits">Limits</a>
 </p>
 
 <p align="center">
-  <b>Put your finished paper into a journal or conference template.<br>No word is added, removed or rewritten, and scripts compare every word to check it.</b>
+  <b>Put your finished paper into a journal or conference template.<br>No word is added, removed or rewritten, and scripts compare every word to check it.<br>PaperMorph never writes text for your paper: no AI sentences, no "improved" wording.</b>
 </p>
 
 ## Quick start
@@ -81,9 +81,48 @@ $papermorph Put my paper main.tex in the Word style of template.pdf     (Codex)
   </tr>
 </table>
 
-## Tried on published papers
+## With and without PaperMorph
 
-Three papers from arXiv, moved from their own LaTeX style to the IEEE style:
+*Can Claude not simply do this alone?* Yes, and it does it well. We gave five published papers to Claude twice, once with PaperMorph and once without, and wrote the rules before the runs.
+
+| | Claude with PaperMorph | Claude alone |
+|---|---|---|
+| Text of the author | kept on all 5 papers | kept on all 5 papers |
+| Errors in the built PDF | 0 | 0 |
+| Look of the pages, blind judge | **7.6** / 10, better on 4 papers | 7.0 / 10, better on 1 paper |
+| Tokens per paper | 190,000 | **148,000** |
+| Time per paper | 12.6 min | **10.5 min** |
+
+Five papers with one run each is a small test, so a small difference can be chance.
+
+**Pros and cons**
+
+| | With PaperMorph | Claude alone |
+|---|---|---|
+| Proof that the text is the same | ✅ the same scripts compare every paper and list what differs; they found 66 of 66 small changes that we hid in finished papers | ➖ Claude writes its own check each time, and you rely on its report |
+| Agents that repair the layout | ✅ work behind a guard: only layout commands may change, or their work is put back | ➖ no guard |
+| References | ✅ checked online if you ask, suggestions in a separate file | ➖ you have to ask and check yourself |
+| Cost | ❌ 28 % more tokens, 19 % more time | ✅ cheaper and faster |
+| Setup | ❌ install it, Python needed | ✅ nothing to install |
+| Unusual paper styles | ❌ the converter can stumble; the check lists what to repair | ✅ flexible |
+
+**Use Claude alone** for a quick draft of a simple paper. **Use PaperMorph** when a changed number or a lost citation would hurt you, and you want a list instead of a promise.
+
+<details>
+<summary><b>The larger test: the scripts alone on 25 papers, with their failures</b></summary>
+<br>
+
+Here the scripts worked with no agent and no hand work. On 15 papers they had never seen, 5 came out clean, 6 had faults and 4 gave no result. After repairs all 15 give a result, 5 of them fully clean. So the scripts are a start, not the whole job: Claude, or you, must work through the list they print.
+
+All papers, numbers, rules and weak points are in the [benchmark](benchmark/README.md). Claude helped to build PaperMorph and also ran this test, so please run it yourself and tell us what you find.
+
+</details>
+
+<details>
+<summary><b>Three earlier papers</b></summary>
+<br>
+
+Moved from their own LaTeX style to the IEEE style:
 
 | Paper | Text blocks compared | Changed | References | Citations |
 |---|---:|---:|---:|---:|
@@ -92,6 +131,8 @@ Three papers from arXiv, moved from their own LaTeX style to the IEEE style:
 | [2401.18054](https://arxiv.org/abs/2401.18054) (VISAPP) | 298 | **0** \* | 38 → 38 | 78 → 78 |
 
 \* Four author commands of that style need a look by a person.
+
+</details>
 
 ## How it works
 
@@ -118,6 +159,7 @@ The reviewers run at the same time. After three rounds the skill stops and tells
 | **Scout** | reads the template and writes down its rules | once |
 | **Librarian** | settles parts of the paper that could not be read | only if there are some |
 | **Builder** | fits long papers to the template, part by part | long papers |
+| [**Layout Fixer**](agents/layout-fixer.md) | repairs wide tables, floats and title blocks; if anything but the layout changes, its work is put back | only if something does not fit |
 | **Eagle Eye** | layout: overlaps, wide text, pictures, empty areas | every round |
 | **Gatekeeper** | format: checks the template rules one by one | if there is something new |
 | **Detail Hunter** | tables, maths and references | if there is something new |
@@ -230,10 +272,11 @@ All test papers are invented. Please never add a real manuscript.
 |---|---|
 | [`SKILL.md`](SKILL.md) | the instructions Claude and Codex follow |
 | [`scripts/`](scripts) | reading, converting, checking |
-| [`agents/`](agents) | briefs of the Seal, the Critic and the Reference Finder |
+| [`agents/`](agents) | briefs of the Seal, the Layout Fixer, the Critic and the Reference Finder |
 | [`references/`](references) | detailed guides, and the [council of reviewers](references/council.md) |
 | [`engine/`](engine) | the second witness in Rust |
 | [`tests/`](tests) | tests with invented papers |
+| [`benchmark/`](benchmark/README.md) | the comparison with Claude alone: rules, scripts, all results |
 | [`assets/art/`](assets/art) | draws the animations: `python assets/art/features.py`, and `guides.py`, `diagrams.py`, `logo.py` |
 
 </details>
@@ -241,6 +284,7 @@ All test papers are invented. Please never add a real manuscript.
 ## Limits
 
 - Tested on Windows with Word and MiKTeX. Not yet tested: converting papers in Codex, with LibreOffice, on macOS or on Linux.
+- LaTeX papers with an unusual style can come out of the converter with faults. The check lists most of them, also under `NOT CHECKED`. Nothing is finished before that list is empty or explained.
 - Wide equations are broken in LaTeX results only, not in Word files.
 - **Always read the final PDF before you submit it.**
 

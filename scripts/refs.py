@@ -429,10 +429,14 @@ def parse_bib(text):
         if not m:
             return out
         depth, i = 1, m.end()
-        while i < len(text) and depth:
+        close = ')' if text[m.end() - 1] == '(' else '}'
+        following = re.compile(r'\n[ \t]*@\w+[ \t]*[{(]').search(text, i)
+        limit = following.start() if following else len(text)
+        while i < limit and depth:
             depth += {'{': 1, '}': -1}.get(text[i], 0) if text[i - 1] != '\\' else 0
+            depth = 0 if close == ')' and text[i] == ')' and depth == 1 else depth
             i += 1
-        body, pos, kind = text[m.end():i - 1], i, m[1].lower()
+        body, pos, kind = text[m.end():i - 1 if not depth else i], i, m[1].lower()  # an entry that is never closed ends where the next one starts
         if kind in ('comment', 'preamble'):
             continue
         key, rest = ('', body) if kind == 'string' else (body.split(',', 1) + [''])[:2]
@@ -445,7 +449,7 @@ def parse_bib(text):
 
 def bib_fields(s, strings):
     out, pos = {}, 0
-    name = re.compile(r'\s*,?\s*([\w-]+)\s*=\s*')
+    name = re.compile(r'\s*,?\s*([^\s=,{}"#%()]+)\s*=\s*')  # also a shorthand such as SUSTAINLP:2023:1
     while True:
         m = name.match(s, pos)
         if not m:

@@ -1,0 +1,238 @@
+[
+ {
+  "id": "2403.01207",
+  "blocks": 73,
+  "chg": [
+   42,
+   0,
+   0,
+   3
+  ],
+  "unk": "\\SI \\date \\ead \\sep",
+  "refs": "101 -> 0",
+  "cites": "181 -> 0",
+  "parts": "107",
+  "err": 2,
+  "undef": 15,
+  "wide": 0,
+  "found": 96.5,
+  "back": 97.9,
+  "s": 49
+ },
+ {
+  "id": "2403.01223",
+  "stopped": "assemble: KeyError: 'abstract'"
+ },
+ {
+  "id": "2403.01226",
+  "blocks": 688,
+  "chg": [
+   9,
+   0,
+   0,
+   0
+  ],
+  "unk": "\\eg \\etal \\etc \\flushright \\multirow",
+  "refs": "65 -> 65",
+  "cites": "123 -> 123",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 12,
+  "found": 89.6,
+  "back": 93.0,
+  "s": 63
+ },
+ {
+  "id": "2403.01227",
+  "blocks": 157,
+  "chg": [
+   1,
+   0,
+   1,
+   2
+  ],
+  "unk": "\\affilnum \\corrauth \\runninghead",
+  "refs": "21 -> 21",
+  "cites": "27 -> 27",
+  "parts": "0",
+  "err": 6,
+  "undef": 0,
+  "wide": 6,
+  "found": 92.6,
+  "back": 95.3,
+  "s": 42
+ },
+ {
+  "id": "2403.01307",
+  "blocks": 42,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": null,
+  "refs": "33 -> 33",
+  "cites": "77 -> 77",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 99.4,
+  "back": 95.1,
+  "s": 37
+ },
+ {
+  "id": "2403.01328",
+  "blocks": 175,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": "\\onecolumngrid",
+  "refs": "30 -> 30",
+  "cites": "46 -> 46",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 97.5,
+  "back": 92.1,
+  "s": 46
+ },
+ {
+  "id": "2403.01342",
+  "blocks": 242,
+  "chg": [
+   1,
+   1,
+   0,
+   1
+  ],
+  "unk": "\\rm",
+  "refs": "23 -> 23",
+  "cites": "34 -> 34",
+  "parts": "0",
+  "err": 15,
+  "undef": 0,
+  "wide": 0,
+  "found": 96.2,
+  "back": 96.1,
+  "s": 46
+ },
+ {
+  "id": "2403.01443",
+  "blocks": 58,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": "\\date \\sl \\today",
+  "refs": "57 -> 57",
+  "cites": "71 -> 71",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 94.3,
+  "back": 84.5,
+  "s": 94
+ },
+ {
+  "id": "2403.01487",
+  "stopped": "assemble: KeyError: 'title'"
+ },
+ {
+  "id": "2403.01492",
+  "stopped": "assemble: KeyError: 'abstract'"
+ },
+ {
+  "id": "2403.01503",
+  "blocks": 162,
+  "chg": [
+   1,
+   0,
+   0,
+   2
+  ],
+  "unk": "\\KeyWords \\altaffilmark \\altaffiltext",
+  "refs": "48 -> 48",
+  "cites": "84 -> 84",
+  "parts": "1",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 90.9,
+  "back": 96.6,
+  "s": 34
+ },
+ {
+  "id": "2403.01522",
+  "blocks": 87,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": "\\date \\today",
+  "refs": "120 -> 120",
+  "cites": "152 -> 152",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 98.9,
+  "back": 95.5,
+  "s": 33
+ },
+ {
+  "id": "2403.01525",
+  "blocks": 67,
+  "chg": [
+   0,
+   0,
+   1,
+   2
+  ],
+  "unk": "\\date \\preprint \\today",
+  "refs": "45 -> 45",
+  "cites": "55 -> 55",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 99.7,
+  "back": 97.1,
+  "s": 39
+ },
+ {
+  "id": "2403.01573",
+  "stopped": "assemble: KeyError: 'abstract'"
+ },
+ {
+  "id": "2403.01575",
+  "blocks": 73,
+  "chg": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "unk": null,
+  "refs": "25 -> 25",
+  "cites": "32 -> 32",
+  "parts": "0",
+  "err": 0,
+  "undef": 0,
+  "wide": 0,
+  "found": 90.8,
+  "back": 95.9,
+  "s": 35
+ }
+]

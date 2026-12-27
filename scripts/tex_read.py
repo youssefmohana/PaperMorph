@@ -3,11 +3,14 @@ import re
 import unicodedata
 from pathlib import Path
 
-from common import INPUTENC, NOTES, inside, merge_runs, plain, read_text, slug, strip_inl, text_run, unique_labels, walk_inlines
-from bbl import ITEM, bib_file, bib_names, label_names, with_compiled_list
+from common import INPUTENC, NOTES, inside, merge_runs, plain, read_text, slug, strip_inl, text_run, unique_labels, walk_inlines, with_nested
+from bbl import ITEM, bib_file, bib_names, as_cited, label_names, only_cited, with_compiled_list
 from mathconv import SYMBOLS
 from refs import flat, parse_bib
-from tex_source import DROP0, balanced, expand_inputs, expand_macros, expand_units, read_macros, without_definitions
+import tex_keep
+from tex_floats import separate
+from tex_short import expand_short_forms
+from tex_source import DROP0, balanced, expand_inputs, expand_macros, expand_units, read_macros, without_definitions, without_lengths
 
 ACCENT = {"'": '\u0301', '`': '\u0300', '^': '\u0302', '"': '\u0308', '~': '\u0303', '=': '\u0304', '.': '\u0307', 'u': '\u0306', 'v': '\u030c', 'H': '\u030b', 'c': '\u0327', 'k': '\u0328', 'r': '\u030a', 'd': '\u0323', 'b': '\u0331'}
 LETTERS = {'ss': 'ß', 'ae': 'æ', 'AE': 'Æ', 'oe': 'œ', 'OE': 'Œ', 'o': 'ø', 'O': 'Ø', 'l': 'ł', 'L': 'Ł', 'aa': 'å', 'AA': 'Å', 'i': 'ı', 'j': 'ȷ', 'dh': 'ð', 'DH': 'Ð', 'th': 'þ', 'TH': 'Þ', 'dj': 'đ',
@@ -19,7 +22,7 @@ DING = {'51': '✓', '52': '✔', '55': '✗', '56': '✘'}
 STYLES = {'textbf': 'b', 'textit': 'i', 'emph': 'i', 'textsl': 'i', 'texttt': 'mono', 'textsc': 'sc', 'underline': 'u', 'textsuperscript': 'sup', 'textsubscript': 'sub', 'uline': 'u', 'sout': 'strike', 'st': 'strike'}
 SWITCHES = {'bfseries': 'b', 'bf': 'b', 'itshape': 'i', 'it': 'i', 'em': 'i', 'ttfamily': 'mono', 'tt': 'mono', 'scshape': 'sc', 'sc': 'sc'}
 PASS = {'textrm', 'textsf', 'textnormal', 'textup', 'textmd', 'mbox', 'text', 'centerline', 'uppercase', 'MakeUppercase', 'hbox', 'ensuremath', 'title', 'IEEEPARstart', 'thanks', 'enquote', 'RaggedRight', 'makecell', 'shortstack', 'revision', 'added', 'city', 'country', 'state', 'institution', 'department', 'streetaddress', 'postcode', 'orcid', 'orcidID', 'corresp', 'fnm', 'sur', 'orgname', 'orgdiv', 'orgaddress', 'postalcode', 'received', 'hfil'}
-DROP_ARGS = {'counterwithin': 2, 'numberwithin': 2, 'vspace': 1, 'hspace': 1, 'setlength': 2, 'addtolength': 2, 'label': 1, 'cmidrule': 1, 'cline': 1, 'pagestyle': 1, 'thispagestyle': 1, 'bibliographystyle': 1, 'bibliography': 1, 'nocite': 1, 'index': 1, 'phantom': 1, 'hphantom': 1, 'vphantom': 1,
+DROP_ARGS = {'counterwithin': 2, 'newcolumntype': 2,  'numberwithin': 2, 'vspace': 1, 'hspace': 1, 'setlength': 2, 'addtolength': 2, 'label': 1, 'cmidrule': 1, 'cline': 1, 'pagestyle': 1, 'thispagestyle': 1, 'bibliographystyle': 1, 'bibliography': 1, 'nocite': 1, 'index': 1, 'phantom': 1, 'hphantom': 1, 'vphantom': 1,
              'settopmatter': 1, 'setcounter': 2, 'addtocounter': 2, 'renewcommand': 2, 'newcommand': 2, 'usepackage': 1, 'markboth': 2, 'markright': 1, 'Description': 1, 'captionsetup': 1, 'color': 1, 'rowcolor': 1, 'cellcolor': 1, 'columncolor': 1, 'definecolor': 3, 'fontsize': 2, 'includepdf': 1,
              'enlargethispage': 1, 'hypersetup': 1, 'graphicspath': 1, 'DeclareGraphicsExtensions': 1, 'hyphenation': 1, 'balance': 0, 'rule': 2, 'theoremstyle': 1, 'newtheorem': 2, 'addcontentsline': 3, 'phantomsection': 0, 'arrayrulecolor': 1, 'refstepcounter': 1, 'cortext': 1, 'authornotemark': 0, 'char': 0, 'ContinuedFloat': 0, 'subcaption': 1}
 KEEP_LAST = {'textcolor': 2, 'colorbox': 2, 'resizebox': 3, 'scalebox': 2, 'parbox': 2, 'raisebox': 2, 'rotatebox': 2, 'makebox': 1, 'fbox': 1, 'framebox': 1, 'adjustbox': 2, 'foreignlanguage': 2, 'fcolorbox': 3, 'texorpdfstring': 2, 'hl': 1, 'minipage': 1}
@@ -151,6 +154,9 @@ class TexReader:
             return i
         if star in SWITCHES:
             flags[SWITCHES[star]] = True
+            if i < len(toks) and '\n\n' not in toks[i]:
+                toks[i] = toks[i].lstrip()  # H{\sc i} has no space
+                return i if toks[i] else i + 1
             return i
         if star != 'nocite' and re.fullmatch(r'(?:[Cc]ite|[a-z]*cite)(?:p|t|alp|alt|author|year|yearpar|text)?|parencite|Parencite|textcite|Textcite|autocite|Autocite|footcite|fullcite|citenum|onlinecite|shortcite(?:A|N)?', star):
             pre, i = opt(i)
@@ -278,8 +284,9 @@ class TexReader:
         if not (m[2] or m[4]):
             i = m.end()
             return [], balanced(s, i) if s[i:i + 1] == '{' else i
-        i = m.end()
+        i, mark = m.end(), []
         if s[i] == '[':
+            mark = self.place_mark(s[i + 1:balanced(s, i, '[]') - 1])
             i = re.compile(r'\s*').match(s, balanced(s, i, '[]')).end()
         end = balanced(s, i) if s[i:i + 1] == '{' else i
         body = s[i + 1:end - 1]
@@ -289,6 +296,8 @@ class TexReader:
             inls = [strip_inl(self.inlines(p)) for p in parts]
             if m[4] in ('affiliation', 'affil', 'address', 'institute'):
                 inls = [strip_inl([{**r, 's': re.sub(r'\s{2,}', ', ', r['s'].strip())} if r['t'] == 'text' else r for r in x]) for x in inls]
+            if mark and inls and plain(inls[-1]).strip():  # which author works where
+                inls[-1] = inls[-1] + mark if m[4] == 'author' else mark + inls[-1]
             return [{'type': 'para', 'role': role, 'inl': x} for x in inls if role and plain(x).strip()], end
         label = re.compile(r'\s*\\label\{([^}]*)\}').match(s, end)
         inl = strip_inl(self.inlines(body))
@@ -297,22 +306,34 @@ class TexReader:
         level = SECTIONS[m[2]] + (1 if self.has_chapters and m[2] != 'chapter' else 0)
         return [{'type': 'heading', 'level': level, 'num': None, 'inl': inl, 'label': name, 'starred': bool(m[3])}], label.end() if label else end
 
+    places = {}  # {label of an address: the mark printed for it}
+
+    def place_mark(self, option):
+        labels = [x.strip() for x in option.split(',')]
+        found = [self.places[x] for x in labels if x in self.places]
+        return [text_run(','.join(found), sup=True)] if len(self.places) > 1 and found and len(found) == len([x for x in labels if x]) else []
+
     has_chapters = False
     nocite = ()
 
     def environment(self, env, body):
         base = env.rstrip('*')
         if base in ('figure', 'wrapfigure', 'sidewaysfigure', 'teaserfigure', 'SCfigure'):
-            return [self.figure(body)]
+            return [tex_keep.keep_figure(self, env, part, self.figure(part)) for part in separate('figure', body)]
         if base in ('table', 'sidewaystable', 'wraptable', 'longtable', 'tabular', 'tabularx', 'tabulary', 'threeparttable', 'supertabular', 'tblr'):
-            return self.table(body if base not in ('longtable', 'tabular', 'tabularx', 'tabulary') else '\\begin{%s}%s\\end{%s}' % (env, body, env))
+            if base in ('longtable', 'tabular', 'tabularx', 'tabulary'):
+                return self.table('\\begin{%s}%s\\end{%s}' % (env, body, env))
+            body = re.sub(r'^(?:\s*\[[^\]]*\])?\s*\{[^{}]*\}(?:\s*\[[^\]]*\])?\s*\{[^{}]*\}', '', body) if base == 'wraptable' else body
+            return [b for part in separate('table', body) for b in self.table(part)]
         if base in ('itemize', 'enumerate', 'description', 'compactitem', 'compactenum', 'IEEEitemize', 'IEEEenumerate'):
             return self.list(base, body)
         if base in MATH_ENVS:
             return self.equation(env, body)
         if base in ('verbatim', 'lstlisting', 'minted', 'Verbatim', 'alltt'):
             return [{'type': 'code', 'text': re.sub(r'^\s*(?:\[[^\]]*\]|\{\w+\})', '', body).strip('\n')}]
-        if base in ('algorithm', 'algorithmic', 'tikzpicture', 'algorithm2e', 'forest', 'pgfpicture'):
+        if base in tex_keep.ALGORITHMS + tex_keep.DRAWINGS:
+            return [tex_keep.keep(self, env, body)]
+        if base in ('picture', 'pspicture'):
             self.report.append(f'{env} environment cannot be converted as text: render it from the PDF as an image, or rebuild it by hand')
             return [{'type': 'code', 'text': body.strip('\n')}]
         if base == 'thebibliography':
@@ -410,20 +431,22 @@ class TexReader:
             it = it[head.end():] if head else it
             inner = self.blocks(it)
             lead = self.inlines(head[1] + ' ', b=True) if head and base == 'description' else self.inlines(head[1] + ' ') if head else []
-            nested, later = next((k for k, b in enumerate(inner) if b['type'] == 'list'), len(inner)), []
-            paras = [b for b in inner[:nested] if b['type'] == 'para']
-            inl = lead + [x for k, b in enumerate(paras) for x in ([{'t': 'br'}] if k else []) + b['inl']]
-            out.append({'inl': strip_inl(inl), 'level': 0, 'ordered': 'enum' in base})
+            own = {'level': 0, 'ordered': 'enum' in base}
+            first = {'inl': lead, **own}
+            out.append(first)
             for b in inner:
-                if b['type'] == 'list':
+                if b['type'] == 'para' and out[-1] is first:
+                    first['inl'] = first['inl'] + ([{'t': 'br'}] if len(first['inl']) > len(lead) else []) + b['inl']
+                elif b['type'] == 'para':
+                    out.append({'inl': b['inl'], **own, 'cont': True})
+                elif b['type'] == 'list':
                     out += [{**i, 'level': i.get('level', 0) + 1} for i in b['items']]
-                    continue_text = [x for x in inner[inner.index(b) + 1:] if x['type'] == 'para']
-                    if continue_text and not later:
-                        later = continue_text
-                        out += [{'inl': p['inl'], 'level': 0, 'ordered': 'enum' in base, 'cont': True} for p in later]
-                elif b['type'] != 'para':
+                elif b['type'] in ('equation', 'code'):  # stays in its place inside the item
+                    out.append({'inl': [], **own, 'cont': True, 'block': b})
+                else:
                     self.report.append(f"{b['type']} inside a list item was moved after the list: check its place")
                     extra.append(b)
+            first['inl'] = strip_inl(first['inl'])
         if 'enum' in base:
             self.counted = begin - 1 + len(items)
         return [{'type': 'list', 'ordered': 'enum' in base, 'items': out, **({'start': begin} if begin > 1 and 'enum' in base else {})}, *extra]
@@ -617,6 +640,12 @@ class TexReader:
         return rows
 
 
+def place_marks(source):
+    """\\affil[1]{..} prints 1; the labels of elsarticle, \\address[inst1]{..}, print a, b, c."""
+    labels = list(dict.fromkeys(x.strip() for x in re.findall(r'\\(?:affil|affiliation|address)\s*\[([^\]=]+)\]\s*\{', source) if x.strip()))
+    return {x: x if re.fullmatch(r'\d{1,2}|[a-z*]', x) else chr(97 + i) for i, x in enumerate(labels[:26])}
+
+
 def author_lines(body):
     """The author block, one piece for each name or address; the blocks of IEEEtran are opened first."""
     for m in iter(lambda: re.search(r'\\(IEEEauthorblock[NA]|IEEEauthorrefmark|inst)\s*(?=\{)', body), None):
@@ -660,8 +689,13 @@ def heading_number(before):
 
 def number_labels(blocks, appendix_at=None):
     """Numbers as LaTeX would print them, for \\ref. Returns {label: number}."""
-    out, sec, count, proved = {}, [0] * 6, {'figure': 0, 'table': 0, 'equation': 0}, {}
+    out, sec, count, proved, algorithms = {}, [0] * 6, {'figure': 0, 'table': 0, 'equation': 0}, {}, 0
+    appendix_at = None if appendix_at is None else len(with_nested(blocks[:appendix_at]))
+    blocks = with_nested(blocks)
     for i, b in enumerate(blocks):
+        if b.get('algorithm'):
+            algorithms += 1
+            out[b['label']] = str(algorithms)
         if b['type'] == 'heading' and not b.get('starred') and b['level'] <= 3:
             if appendix_at is not None and i == appendix_at:
                 sec = [0] * 6
@@ -704,7 +738,7 @@ def bibliography(reader, source, cited):
     for n in bib_names(source):
         path = bib_file(reader.root, n)
         if path.is_file() and inside(reader.top or reader.root, path):
-            entries.update(parse_bib(read_text(path)))
+            entries.update(as_cited(parse_bib(only_cited(read_text(path), source)), source))
         else:
             reader.report.append(f'bibliography file not found: {n}')
     if re.search(r'\\nocite\{\*\}', source):
@@ -715,7 +749,7 @@ def bibliography(reader, source, cited):
 
 def read_tex(path, top=None):
     report = []
-    source = with_compiled_list(expand_units(expand_inputs(path, report, top=top), report), path, top or Path(path).parent)
+    source = with_compiled_list(without_lengths(expand_units(expand_short_forms(expand_inputs(path, report, top=top), Path(path).parent, top or Path(path).parent), report)), path, top or Path(path).parent)
     source = re.sub(r'\\begin\s*\{adjustbox\}\s*\{[^{}]*\}|\\end\s*\{adjustbox\}|\\adjustbox\s*\{[^{}]*\}', '', source)
     macros = read_macros(source)
     reader = TexReader(Path(path).parent, report)
@@ -731,8 +765,10 @@ def read_tex(path, top=None):
         report.append('no \\begin{document} in this file: everything was read as text; is it the main file?')
         pre, rest = '', source
     body = without_definitions(rest.split(r'\end{document}')[0])
+    reader.places = place_marks(source)
     reader.subref = '(%s)' if re.search(r'\\usepackage(?:\[[^\]]*\])?\{[^}]*\bsubfig\b', pre) else '%s'
     reader.has_chapters = bool(re.search(r'\\chapter\b', body))
+    pre += ''.join('\\abstract{%s}' % t for t in re.findall(r'\\begin\{abstract\}(.*?)\\end\{abstract\}', pre, re.S))  # some classes want it before \begin{document}
     front_pre = [b for b in reader.blocks(expand_macros(''.join(m[0] + pre[m.end():balanced(pre, pre.index('{', m.end() - 1))] + '\n\n' for m in re.finditer(r'\\(?:title|subtitle|author|affiliation|affil|address|institute|email|keywords|abstract)\s*(?=[\[{])', pre)), macros)) if b.get('role')]
     body = re.sub(r'\\(?:bibliography\s*\{[^}]*\}|printbibliography\b(?:\[[^\]]*\])?|begin\{thebibliography\})', lambda m: '\n\n' + REFS_HERE + '\n\n' + m[0], body, count=1)
     main, mark, appendix = (re.split(r'(\\appendix\b|\\appendices\b|\\begin\{appendices\}(?:\[[^\]]*\])?)', expand_macros(body, macros), maxsplit=1) + ['', ''])[:3]
@@ -756,7 +792,9 @@ def read_tex(path, top=None):
     refs = bibliography(reader, source, list(dict.fromkeys(cited + [k for k in reader.nocite if k != '*'])))
     if reader.unknown:
         report.append('LaTeX commands not understood (their text was kept): ' + ' '.join(sorted(reader.unknown)))
-    return {'source': str(path), 'kind': 'tex', 'front': front, 'blocks': blocks, 'refs': refs, 'refs_at': refs_at, 'report': list(dict.fromkeys(report + NOTES))}
+    drawn = [b for b in with_nested(blocks) if b.get('tex')]
+    kept = tex_keep.setup(pre, drawn) if drawn else []
+    return {'source': str(path), 'kind': 'tex', 'setup': kept, 'front': front, 'blocks': blocks, 'refs': refs, 'refs_at': refs_at, 'report': list(dict.fromkeys(report + NOTES))}
 
 
 def attach_author_notes(blocks):
@@ -772,10 +810,11 @@ def attach_author_notes(blocks):
 
 
 def resolve_refs(everything, blocks, numbers, report, subref='%s'):
+    blocks = with_nested(blocks)
     titles = {b['label']: plain(b['inl']) for b in blocks if b['type'] == 'heading' and b.get('label')}
     kinds = {l: b['type'] for b in blocks for l in [b.get('label'), *(b.get('labels') or []), *(s['label'] for s in b.get('subs') or [])] if l}
     proved = {b['theorem']['label']: b['theorem']['named'] for b in blocks if b.get('theorem', {}).get('label')}
-    word = {'heading': 'Section', 'figure': 'Figure', 'table': 'Table', 'equation': 'Equation'}
+    word = {'heading': 'Section', 'figure': 'Figure', 'table': 'Table', 'equation': 'Equation', 'code': 'Algorithm'}
     printed = lambda kind, mode: word[kind].lower() if mode == 'cref' or mode == 'autoref' and kind == 'heading' else word[kind]  # \autoref prints 'section 2' but 'Figure 2'
     for o, key in walk_inlines(everything):
         for r in flat(o[key]):

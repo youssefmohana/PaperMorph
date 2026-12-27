@@ -30,6 +30,12 @@ def unwrap(text, pattern):
     return text
 
 
+def plain_labels(text):
+    """\\bibitem[\\protect\\citeauthoryear{Oar \\& Sail}{2015}]{..}, as named.bst, chicago.bst and mnras.bst write it, becomes the common [Oar \\& Sail(2015)]."""
+    text = re.sub(r'\\protect\s*(?=\\citeauthoryear)|\\[be]group\b\s*(?:\\em\b\s*)?', '', text)
+    return re.sub(r'\\citeauthoryear\s*\{([^{}]*)\}\s*(?:\{[^{}]*\}\s*)?\{([^{}]*)\}', r'\1(\2)', text)
+
+
 def compiled_list(path, top):
     """The \\bibitems of the .bbl next to the main file, without the helper commands of its style; None when there is none."""
     bbl = Path(path).with_suffix('.bbl')
@@ -40,18 +46,57 @@ def compiled_list(path, top):
     if not first or end < 0:
         note(f'{bbl.name}: made by biblatex or empty, so it could not be read; the .bib file is needed')
         return None
+    text = plain_labels(text)
+    first, end = ITEM.search(text), text.find(r'\end{thebibliography}')
     items = HIDDEN.sub('', URL_NAME.sub(r'\3\2', text[first.start():end]))
     items = SILENT.sub('', re.sub(r'\\showeprint\s*(?:\[[^\]]*\])?\s*(?=\{)', 'arXiv:', items))
     return unwrap(unwrap(items, SECOND_ARGUMENT), ONLY_ARGUMENT)
 
 
+BIG = 1_000_000  # letters; some papers carry the whole library of their field, 46 MB in one case
+CITED = re.compile(r'\\[a-zA-Z]*[cC]ite[a-zA-Z]*\*?\s*(?:\[[^\]]*\]\s*){0,2}\{([^{}#]*)\}')
+
+
+def cited_keys(source):
+    return {k.strip() for keys in CITED.findall(source) for k in keys.split(',') if k.strip()}
+
+
+def as_cited(entries, source):
+    """BibTeX does not mind capitals in a key: \\cite{Bleu2002} finds @article{bleu2002. The entry gets the key that the text uses."""
+    keys = {k.lower(): k for k in sorted(cited_keys(source))}
+    return {k if k in keys.values() else keys.get(k.lower(), k): e for k, e in entries.items()}
+
+
+def only_cited(text, source):
+    """A very large .bib without the entries that the paper does not cite."""
+    keys = {k.lower() for k in cited_keys(source)}
+    if len(text) < BIG or '*' in keys:
+        return text
+    entries = re.split(r'\n(?=[ \t]*@\w+[ \t]*[{(])', text)
+    key = lambda e: (re.match(r'\s*@(\w+)\s*[{(]\s*([^,\s]*)', e) or ('', '', ''))
+    whole = {key(e)[2].lower(): e for e in entries}
+    keys |= {m[1].strip().lower() for k in keys if k in whole and (m := re.search(r'crossref\s*=\s*[{"]([^}"]*)', whole[k], re.I))}
+    return '\n'.join(e for e in entries if key(e)[1].lower() == 'string' or key(e)[2].lower() in keys)
+
+
+def incomplete(source, folder):
+    """A .bib that lacks cited works, such as the sample file of a template left in the folder."""
+    texts = [read_text(bib_file(folder, n)) for n in bib_names(source) if inside(folder, bib_file(folder, n))]
+    there = {k.strip().lower() for t in texts for k in re.findall(r'@\w+\s*\{\s*([^,\s}]+)', t)}
+    cited = {k.lower() for k in cited_keys(source) if k != '*'}
+    return bool(texts and cited - there)
+
+
 def with_compiled_list(source, path, top):
     """The source, with the compiled list in the place of \\bibliography when one of its .bib files is missing."""
-    missing = [n for n in bib_names(source) if not bib_file(Path(path).parent, n).is_file()]
-    items = compiled_list(path, top) if missing and r'\begin{thebibliography}' not in source else None
+    if r'\begin{thebibliography}' in source:
+        return plain_labels(source)
+    folder = Path(path).parent
+    missing = [n for n in bib_names(source) if not bib_file(folder, n).is_file()]
+    items = compiled_list(path, top) if missing or incomplete(source, folder) else None
     if not items:
         return source
-    note(f'{", ".join(missing)}.bib is not there: the references were read from {Path(path).stem}.bbl, as they were printed')
+    note(f'{", ".join(missing or bib_names(source))}.bib is not there or lacks cited works: the references were read from {Path(path).stem}.bbl, as they were printed')
     made = '\n\n\\begin{thebibliography}{99}\n' + items + '\n\\end{thebibliography}\n\n'
     at = next(iter(re.finditer(r'\\(?:bibliography\s*\{|printbibliography\b)', source)), None)
     if not at:
