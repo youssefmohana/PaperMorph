@@ -8,6 +8,7 @@ Whoever converted a paper is the worst person to check it. So reviewers are othe
 
 | Stage | Agent | Reads | Call it |
 |---|---|---|---|
+| all | **Token Manager** ([brief](../agents/token-manager.md)) | the answers of the scripts | never as an agent of its own: the leader does it |
 | 1 | **Scout** | template report and page text | always, unless the template has under 2 pages of rules: then do it yourself |
 | 1 | **Librarian** | lines under `CHECK BY HAND`, inventory | only when such lines are more than notes |
 | 2 | **Builders** | own section files, `rules.md` | only over 12 pages or 6 tables; one agent for each group of files |

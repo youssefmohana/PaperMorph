@@ -1,0 +1,542 @@
+{
+ "2403.01307": {
+  "with": {
+   "look": 7.0,
+   "judges": [
+    7,
+    7
+   ],
+   "end": 115587,
+   "net": 55817,
+   "priced": 229883,
+   "output": 5920,
+   "minutes": 6.8,
+   "tools": 15,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 5,
+   "found": 99.5,
+   "back": 94.9,
+   "checker": [
+    76,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "alone": {
+   "look": 8.0,
+   "judges": [
+    8,
+    8
+   ],
+   "end": 127023,
+   "net": 67249,
+   "priced": 212771,
+   "output": 6932,
+   "minutes": 6.2,
+   "tools": 12,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 5,
+   "found": 99.6,
+   "back": 97.0,
+   "checker": [
+    76,
+    3,
+    1,
+    0,
+    3
+   ]
+  }
+ },
+ "2403.01328": {
+  "with": {
+   "look": 6.0,
+   "judges": [
+    6,
+    6
+   ],
+   "end": 138972,
+   "net": 79196,
+   "priced": 304085,
+   "output": 8902,
+   "minutes": 9.3,
+   "tools": 20,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 8,
+   "found": 97.6,
+   "back": 92.3,
+   "checker": [
+    246,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "alone": {
+   "look": 7.0,
+   "judges": [
+    7,
+    7
+   ],
+   "end": 156127,
+   "net": 96351,
+   "priced": 320780,
+   "output": 11980,
+   "minutes": 8.6,
+   "tools": 20,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 10,
+   "found": 97.7,
+   "back": 92.2,
+   "checker": [
+    246,
+    1,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "2403.01342": {
+  "with": {
+   "look": 5.0,
+   "judges": [
+    5,
+    5
+   ],
+   "end": 128408,
+   "net": 68642,
+   "priced": 262785,
+   "output": 8422,
+   "minutes": 8.7,
+   "tools": 19,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 8,
+   "found": 96.9,
+   "back": 96.7,
+   "checker": [
+    265,
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  "alone": {
+   "look": 8.0,
+   "judges": [
+    8,
+    8
+   ],
+   "end": 147317,
+   "net": 87555,
+   "priced": 301257,
+   "output": 10468,
+   "minutes": 9.1,
+   "tools": 19,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 8,
+   "found": 96.9,
+   "back": 98.1,
+   "checker": [
+    265,
+    1,
+    1,
+    26,
+    2
+   ]
+  }
+ },
+ "2403.01443": {
+  "with": {
+   "look": 7.0,
+   "judges": [
+    7,
+    7
+   ],
+   "end": 136873,
+   "net": 77107,
+   "priced": 284865,
+   "output": 7749,
+   "minutes": 12.3,
+   "tools": 18,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 9,
+   "found": 94.9,
+   "back": 85.0,
+   "checker": [
+    115,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "alone": {
+   "look": 8.0,
+   "judges": [
+    8,
+    8
+   ],
+   "end": 145645,
+   "net": 85871,
+   "priced": 324001,
+   "output": 9985,
+   "minutes": 11.4,
+   "tools": 21,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 9,
+   "found": 94.6,
+   "back": 84.7,
+   "checker": [
+    115,
+    1,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "2403.01487": {
+  "with": {
+   "look": 6.0,
+   "judges": [
+    6,
+    6
+   ],
+   "end": 155531,
+   "net": 95763,
+   "priced": 395965,
+   "output": 12397,
+   "minutes": 12.3,
+   "tools": 26,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 10,
+   "found": 98.5,
+   "back": 98.1,
+   "checker": [
+    618,
+    7,
+    1,
+    0,
+    1
+   ]
+  },
+  "alone": {
+   "look": 7.0,
+   "judges": [
+    7,
+    7
+   ],
+   "end": 156011,
+   "net": 96245,
+   "priced": 312300,
+   "output": 10926,
+   "minutes": 11.7,
+   "tools": 22,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 10,
+   "found": 91.6,
+   "back": 96.3,
+   "checker": [
+    618,
+    2,
+    1,
+    0,
+    2
+   ]
+  }
+ },
+ "2403.01492": {
+  "with": {
+   "look": 7.0,
+   "judges": [
+    7,
+    7
+   ],
+   "end": 139867,
+   "net": 80010,
+   "priced": 303844,
+   "output": 10716,
+   "minutes": 11.8,
+   "tools": 23,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 9,
+   "found": 97.6,
+   "back": 94.9,
+   "checker": [
+    251,
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  "alone": {
+   "look": 8.0,
+   "judges": [
+    8,
+    8
+   ],
+   "end": 136511,
+   "net": 76670,
+   "priced": 258307,
+   "output": 10234,
+   "minutes": 8.6,
+   "tools": 16,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 9,
+   "found": 98.6,
+   "back": 98.0,
+   "checker": [
+    251,
+    13,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "2403.01503": {
+  "with": {
+   "look": 7.0,
+   "judges": [
+    7,
+    7
+   ],
+   "end": 134108,
+   "net": 74263,
+   "priced": 329478,
+   "output": 9991,
+   "minutes": 10.5,
+   "tools": 21,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 5,
+   "found": 91.4,
+   "back": 96.8,
+   "checker": [
+    211,
+    6,
+    0,
+    0,
+    0
+   ]
+  },
+  "alone": {
+   "look": 8.0,
+   "judges": [
+    8,
+    8
+   ],
+   "end": 138542,
+   "net": 78687,
+   "priced": 328530,
+   "output": 10470,
+   "minutes": 12.4,
+   "tools": 22,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 5,
+   "found": 91.5,
+   "back": 97.0,
+   "checker": [
+    211,
+    10,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "2403.01522": {
+  "with": {
+   "look": 8.0,
+   "judges": [
+    8,
+    8
+   ],
+   "end": 110761,
+   "net": 50910,
+   "priced": 216535,
+   "output": 7108,
+   "minutes": 8.0,
+   "tools": 14,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 11,
+   "found": 98.9,
+   "back": 95.5,
+   "checker": [
+    211,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "alone": {
+   "look": 8.0,
+   "judges": [
+    8,
+    8
+   ],
+   "end": 147154,
+   "net": 87311,
+   "priced": 305114,
+   "output": 9272,
+   "minutes": 11.8,
+   "tools": 21,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 11,
+   "found": 99.0,
+   "back": 95.5,
+   "checker": [
+    211,
+    0,
+    1,
+    0,
+    2
+   ]
+  }
+ },
+ "2403.01525": {
+  "with": {
+   "look": 8.0,
+   "judges": [
+    8,
+    8
+   ],
+   "end": 127131,
+   "net": 67288,
+   "priced": 226730,
+   "output": 6370,
+   "minutes": 7.2,
+   "tools": 15,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 8,
+   "found": 99.8,
+   "back": 97.2,
+   "checker": [
+    116,
+    0,
+    1,
+    0,
+    1
+   ]
+  },
+  "alone": {
+   "look": 7.0,
+   "judges": [
+    7,
+    7
+   ],
+   "end": 141197,
+   "net": 81364,
+   "priced": 255352,
+   "output": 8655,
+   "minutes": 8.6,
+   "tools": 14,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 8,
+   "found": 99.8,
+   "back": 97.1,
+   "checker": [
+    116,
+    2,
+    1,
+    0,
+    2
+   ]
+  }
+ },
+ "2403.01573": {
+  "with": {
+   "look": 6.0,
+   "judges": [
+    6,
+    6
+   ],
+   "end": 137943,
+   "net": 78098,
+   "priced": 340699,
+   "output": 11116,
+   "minutes": 14.5,
+   "tools": 22,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 9,
+   "found": 98.7,
+   "back": 97.5,
+   "checker": [
+    88,
+    6,
+    0,
+    0,
+    1
+   ]
+  },
+  "alone": {
+   "look": 8.0,
+   "judges": [
+    8,
+    8
+   ],
+   "end": 161681,
+   "net": 101844,
+   "priced": 370217,
+   "output": 13663,
+   "minutes": 15.1,
+   "tools": 28,
+   "errors": 0,
+   "undefined": 0,
+   "wide_over_5pt": 0,
+   "pages": 9,
+   "found": 98.7,
+   "back": 97.3,
+   "checker": [
+    88,
+    19,
+    0,
+    0,
+    1
+   ]
+  }
+ }
+}

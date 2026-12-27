@@ -437,7 +437,7 @@ def parse_bib(text):
             depth = 0 if close == ')' and text[i] == ')' and depth == 1 else depth
             i += 1
         body, pos, kind = text[m.end():i - 1 if not depth else i], i, m[1].lower()  # an entry that is never closed ends where the next one starts
-        if kind in ('comment', 'preamble'):
+        if kind in ('comment', 'preamble', 'ieeetranbstctl'):
             continue
         key, rest = ('', body) if kind == 'string' else (body.split(',', 1) + [''])[:2]
         fields = bib_fields(rest, strings)

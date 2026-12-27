@@ -66,3 +66,49 @@ Inputs are fingerprinted before and after the runs.
 
 ## Freeze
 2026-12-26T19:31:39Z: code frozen (fingerprint of code-frozen.sha256: a3ca0c89bb27507d). 199 papers judged, 27 taken; development 10, test = the next 15. The test set is run once.
+
+---
+
+# Round 2: ten papers, after the token work
+
+Written 2026-12-27T00:10:15Z, before the token-saving code was written and before any run of this round.
+
+**Question.** Does Claude with PaperMorph give a result at least as good as Claude alone, and for fewer or more tokens?
+
+**Papers.** The ten test papers that follow the four of round 1 by number: 2403.01307, 01328, 01342, 01443, 01487, 01492, 01503, 01522, 01525, 01573.
+No agent has worked on them. The converter saw them in part A of version 2 and was repaired after it; the new code of this round may be tried on the ten development papers only.
+Target: IEEEtran, conference option.
+
+**Runs.** As in round 1: one run per paper and side, same model, prompt and files, a fresh agent, no help, no second try, no other agents. A run that breaks a rule or dies from a fault of the computer is reported, not hidden.
+
+**Measures, each with one winner rule fixed now**
+1. Text (gate): the independent PDF comparison and the list of the checker, every hit looked at. A side that lost or changed author text on a paper loses that paper, whatever its other scores.
+2. Build (gate): errors, undefined links, things more than 5 pt too wide.
+3. Look: two blind judges, each sees both results as X and Y in its own random order and gives 1-10. The mean counts.
+4. Cost: (a) tokens in the context at the end, as in round 1; (b) the same without what every agent holds before its first step; (c) priced tokens: new input 1.25, cache reads 0.1, output 5, in units of one input token; (d) minutes.
+
+**Statistics.** Differences are paired by paper. For look, (b), (c) and minutes: mean difference, 95 % bootstrap interval (10,000 draws, seed 1), and the exact two-sided sign-flip test. p < 0.05 is called a difference, anything else "no difference shown". Four tests are made, so the Holm-corrected p is given too.
+
+**Verdict.** PaperMorph "wins" a measure only when the test says so in its favour. All papers and numbers are published, also the losses.
+
+**Freeze.** 2026-12-27T00:27:37Z: code frozen (fingerprint 0e433cf7a0245ab4) after one trial run on the development paper 2403.01053. None of the ten papers had been opened by an agent or by the new code.
+
+**Result of round 2 and what followed.** PaperMorph used fewer tokens, and its pages looked worse to both judges. That result stands and is published. The faults the judges named were then repaired in the scripts; the ten papers of round 2 became development papers.
+
+---
+
+# Round 3: ten new papers, the last round of this version
+
+Written after round 2 was scored, before any paper below was opened, converted or looked at.
+
+**Why a new round.** A repair may not be judged on the papers that showed the fault. So the same test is run again on papers that no script and no agent has seen. It is the last round for this version, and it is published whatever it says. Round 2 stays in the report beside it.
+
+**Papers.** The collection of part A goes on in the same list by the same rule, from the place where it had stopped. The first ten new ones by number are taken: 2403.01615, 01674, 01724, 01734, 01809, 01817, 01832, 01876, 01892, 01897. Reserve, used only if an archive is broken: 01914, 01959, 01963.
+
+**Everything else as in round 2:** target, prompt, one run for each side, same model, no help, no second try, gates, two blind judges with their own random orders, cost, statistics (the same script), and the rule for a verdict.
+Runs of both sides start together, five papers at a time.
+Known limits, fixed here: one target template, one model, ten papers, and the judges are the same kind of model as the workers.
+
+**Freeze.** 2026-12-27T02:04:20Z: code frozen (fingerprint 74a2e865066b2630) after one trial run on the development paper 2403.01342. None of the ten papers had been opened by an agent or by the new code.
+
+**Result of round 3.** Look: no difference shown. Tokens without the start and minutes: no difference shown. Priced tokens: Claude alone better. No other round follows for this version. After scoring, two faults seen in the runs were repaired: level columns could hide a waiting table, and the paper's own form of citation marks was kept. A code review then led to repairs for rare input (code listings, `\iffalse` with `\else`, `.bib` files outside the paper's folder, a stricter guard for `.bib` files).

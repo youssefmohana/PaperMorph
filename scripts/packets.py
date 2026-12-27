@@ -23,7 +23,7 @@ FAR_APART = 4      # letters nearer than this in the text may touch: accents, ke
 MIN_LETTERS = 2    # a single covered letter is mostly a sign put together from two
 EMPTY = 0.35       # a page with less text than this share of the usual page
 CELL = 12          # points; size of the search grid
-MAX_CROPS, SAMPLES = 12, 6
+MAX_CROPS, SAMPLES, FULL_SAMPLES = 12, 6, 2
 JUDGE = re.compile(r'CHANGED|MISSING|ADDED|MOVED|NOT CHECKED|CITATION|COUNT|TABLE|LINK|REFERENCE|CROSS|      original|  \S.* # ')
 
 
@@ -188,8 +188,11 @@ def samples(old, new):
     """Passages of both sides, spread over the paper, for eyes that do not trust the scripts."""
     before, after = ([plain(b['inl']) for b in side['blocks'] if b['type'] == 'para' and len(plain(b['inl'])) > 150] for side in (old, new))
     step, out = max(1, len(before) // SAMPLES), []
-    for p in before[step // 2::step][:SAMPLES]:
+    for n, p in enumerate(before[step // 2::step][:SAMPLES]):
         twin = next((q for q in after if letters(q)[:60] == letters(p)[:60]), None)
+        if n >= FULL_SAMPLES and twin and p == twin:  # two in full show that the script tells the truth; the rest is not worth reading twice
+            out.append(f'the same on both sides, letter for letter: {p[:70]} ...')
+            continue
         out += ['ORIGINAL: ' + p[:500], 'RESULT:   ' + (twin[:500] if twin else 'not found by this script: look for it'), '']
     return out
 

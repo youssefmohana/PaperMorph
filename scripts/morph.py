@@ -1,15 +1,20 @@
 """PaperMorph in two commands. They run the smaller scripts in the right order.
 
 usage: python morph.py start PAPER TEMPLATE -o WORK [--root FOLDER]
+       python morph.py short PAPER.tex TEMPLATE_FOLDER -o WORK --result RESULT [--class NAME] [--options conference]
+       python morph.py deliver WORK RESULT
        python morph.py check WORK RESULT [--allow FILE] [--superscript-cites] [--engine xelatex]
 
 start: locks the paper (WORK/lock.json), reads it (WORK/paper.json) and reads the template (WORK/template/report.md).
+short: LaTeX to LaTeX. Locks the paper, puts its unchanged body into the new frame (frame.py) and prints only what is left to do.
+deliver: puts the PDF and .bbl of the last check beside the main file; refuses when a file was changed after that check.
 check: builds the pages in a new folder WORK/pages-N, compares every word and part with the locked paper and writes
        WORK/check-N.md, then a small task file for each reviewer in WORK/packets-N. Exit code 0: nothing differs apart from the lines accepted in --allow.
 """
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -57,6 +62,65 @@ def start(args):
     return 0
 
 
+def short(args):
+    """Everything before the first look, with an answer of one screen: the body of the paper is moved by script and need not be read."""
+    work, paper = Path(args.out), Path(args.paper).resolve()
+    if (work / 'job.json').exists():
+        raise SystemExit(f'{work} holds a job already: choose a new folder')
+    root = ['--root', args.root] if args.root else []
+    work.mkdir(parents=True, exist_ok=True)
+    options = [x for name in ('class', 'options', 'columns') if (value := getattr(args, name.replace('class', 'cls'))) for x in (f'--{name}', value)]
+    code, said = collect_quiet(launch(command('audit.py', 'lock', paper, '-o', work / 'lock.json', *root)))
+    if code:
+        print(said)
+        return code
+    reading = launch(command('read_paper.py', paper, '-o', work / 'paper.json', *root))
+    framing = launch(command('frame.py', paper, args.template, '-o', args.result, *options, *root))
+    (code, framed), (failed, read) = collect_quiet(framing), collect_quiet(reading)
+    (work / 'start.txt').write_text(read, encoding='utf-8')
+    print(framed.rstrip())
+    if code or failed:
+        print('\nSTOPPED' + (f': the paper could not be read:\n{read[-800:]}' if failed else '') + '\nTake the long way: morph.py start')
+        return 1
+    (work / 'job.json').write_text(json.dumps({'paper': str(paper), 'root': args.root}, ensure_ascii=False), encoding='utf-8')
+    print(f'\nNEXT: write the author block, then  morph.py check {args.out} {Path(args.result) / "main.tex"}')
+    return 0
+
+
+def collect_quiet(process):
+    out = process.communicate()[0]
+    return process.returncode, out
+
+
+def changed_pages(work, n):
+    """Pages that look different from the last check: only these need another look."""
+    old, new = ({p.name: p.read_bytes() for p in (work / f'pages-{k}').glob('page-*.png')} for k in (n - 1, n))
+    if not old or not new:
+        return []
+    same = [name for name in new if old.get(name) == new[name]]
+    if len(old) == len(new) and len(same) == len(new):
+        return ['No page looks different from the last check: no new look is needed']
+    names = [name for name in new if name not in same]
+    return [f'Pages that look different from check {n - 1}: {", ".join(re.sub("[^0-9]", "", x).lstrip("0") for x in names)}. Look only at these']
+
+
+def deliver(args):
+    """The last check built a fresh copy, so its PDF is the proof that the folder stands alone."""
+    work, result = Path(args.work), Path(args.result).resolve()
+    n = max((int(p.name[6:]) for p in work.glob('pages-*') if p.name[6:].isdigit()), default=0)
+    build = work / f'pages-{n}' / 'build'
+    if not (build / f'{result.stem}.pdf').is_file():
+        raise SystemExit(f'{build} holds no PDF: run "morph.py check" first')
+    changed = [p.name for p in result.parent.rglob('*') if p.is_file() and p.suffix in ('.tex', '.bib', '.cls', '.bst', '.sty') and (not (twin := build / p.relative_to(result.parent)).is_file() or twin.read_bytes() != p.read_bytes())]
+    if changed:
+        raise SystemExit(f'changed after check {n}: {", ".join(changed[:8])}. Run "morph.py check" again')
+    for ending in ('.pdf', '.bbl'):
+        if (build / f'{result.stem}{ending}').is_file():
+            shutil.copy(build / f'{result.stem}{ending}', result.parent)
+    print(f'DELIVERED {result.parent}: ' + ', '.join(sorted(p.relative_to(result.parent).as_posix() for p in result.parent.rglob('*') if p.is_file())))
+    return 0
+
+
 def built_aux(process, lines):
     """Read the output of render.py until it names the .aux file: from then on the parts can be checked, while the page images are still made."""
     for line in process.stdout:
@@ -99,6 +163,8 @@ def check(args):
     report.write_text(f'# Check {n}: {verdict}\n\nPaper: {job["paper"]}\nResult: {result}\n\n## Pages\n\n```\n{log}\n```\n\n## Text and parts\n\n```\n{compared}\n```\n', encoding='utf-8')
     if not built:
         print('\n=== REVIEWERS', *task_files(work, n, result, log, report, measuring), sep='\n')
+    print(*changed_pages(work, n), sep='\n')
+    print('The sheets are for the layout. The words are compared above: do not read them, or the source, once more')
     print(f'\n{verdict}. Report: {report}. Pages to look at: {pages}')
     return int(bool(built or differs))
 
@@ -111,6 +177,18 @@ def main():
     a.add_argument('template')
     a.add_argument('-o', '--out', required=True)
     a.add_argument('--root')
+    c = sub.add_parser('short')
+    c.add_argument('paper')
+    c.add_argument('template')
+    c.add_argument('-o', '--out', required=True)
+    c.add_argument('--result', required=True)
+    c.add_argument('--class', dest='cls')
+    c.add_argument('--options')
+    c.add_argument('--columns', choices=('1', '2'))
+    c.add_argument('--root')
+    d = sub.add_parser('deliver')
+    d.add_argument('work')
+    d.add_argument('result')
     b = sub.add_parser('check')
     b.add_argument('work')
     b.add_argument('result')
@@ -118,7 +196,7 @@ def main():
     b.add_argument('--superscript-cites', action='store_true')
     b.add_argument('--engine', choices=['pdflatex', 'xelatex', 'lualatex'])
     args = ap.parse_args()
-    sys.exit(start(args) if args.command == 'start' else check(args))
+    sys.exit({'start': start, 'short': short, 'deliver': deliver, 'check': check}[args.command](args))
 
 
 if __name__ == '__main__':

@@ -2,9 +2,84 @@
 
 People ask: *what does PaperMorph add over simply asking Claude to do it?* This is the answer we measured, including the parts where PaperMorph does not win.
 
-**In short.** Claude alone is good at this job. On five papers both sides kept the author's text, built without errors and named their own differences. PaperMorph got the better page look on 4 of 5 papers, by one point out of ten each time. It used 28 % more tokens and 19 % more time. Its real use is the check: it compares the result with your original and lists what differs, so you do not have to trust anyone's word for it.
+**In short.** Claude alone is good at this job, and PaperMorph does not beat it. In the last round, on ten papers nobody had touched, both got the same mark for the look of the pages (7.3 of 10) and used about the same tokens. With tokens weighted by their price, PaperMorph cost **16 % more**. Neither side lost or changed any words of an author, in any round. What PaperMorph adds is the check: the same scripts compare every result with your original and list what differs, so you do not have to trust anyone's word for it.
 
-## 1. Claude with PaperMorph against Claude alone
+| Round | Papers | Look, with / alone | Cost | Verdict |
+|---|---|:---:|---|---|
+| 1 | 5 | **7.6** / 7.0 | 28 % more tokens with PaperMorph | too small to say |
+| 2 | 10 | 6.7 / **7.7** | 15 % fewer tokens with PaperMorph, same price | Claude alone looked better |
+| **3, the last** | 10 new ones | 7.3 / 7.3 | same tokens, 16 % higher price with PaperMorph | look even, Claude alone cheaper |
+
+## Round 3: ten new papers
+
+After round 2 we repaired the faults the judges had named. A repair may not be judged on the papers that showed the fault, so ten new ones were taken by the same rule. The [rules](PROTOCOL.md) and the code were fixed before any of them was opened, and we wrote down beforehand that this round is the last and is published whatever it shows.
+
+One fresh agent for each paper and side, same model, files and [prompt](PROMPT.md); one sentence differed. Target: IEEE conference style.
+
+| Paper | Look, blind (1–10) | Tokens without the start | Priced tokens | Minutes |
+|---|:---:|:---:|:---:|:---:|
+| | *with / alone* | *with / alone* | *with / alone* | *with / alone* |
+| [2403.01615](https://arxiv.org/abs/2403.01615) | 7 / **8** | **89k** / 91k | 396k / **289k** | 11.4 / **7.0** |
+| [2403.01674](https://arxiv.org/abs/2403.01674) | 7 / **8** | 85k / **76k** | 390k / **277k** | 12.0 / **6.5** |
+| [2403.01724](https://arxiv.org/abs/2403.01724) | 6.5 / **8** | **134k** / 165k | 565k / **551k** | **13.6** / 15.4 |
+| [2403.01734](https://arxiv.org/abs/2403.01734) | 7.5 / 7.5 | **74k** / 77k | **288k** / 297k | 7.6 / **4.9** |
+| [2403.01809](https://arxiv.org/abs/2403.01809) | 7 / **8** | **72k** / 85k | 329k / **314k** | **8.5** / 9.7 |
+| [2403.01817](https://arxiv.org/abs/2403.01817) | **7.5** / 6.5 | 141k / **117k** | 493k / **346k** | 13.7 / **8.9** |
+| [2403.01832](https://arxiv.org/abs/2403.01832) | **9** / 6.5 | 80k / **57k** | 292k / **204k** | 8.8 / **8.1** |
+| [2403.01876](https://arxiv.org/abs/2403.01876) | 6.5 / 6.5 | **107k** / 110k | 395k / **389k** | **10.9** / 12.4 |
+| [2403.01892](https://arxiv.org/abs/2403.01892) | **8** / 6.5 | 170k / **164k** | 657k / **655k** | **13.6** / 15.8 |
+| [2403.01897](https://arxiv.org/abs/2403.01897) | 7.5 / **8** | 105k / **91k** | 423k / **306k** | 11.1 / **9.4** |
+| **Mean** | 7.3 / 7.3 | 106k / **103k** | 423k / **363k** | 11.1 / **9.8** |
+
+| Measure | Mean difference (with − alone) | 95 % interval | Wins / ties / losses of PaperMorph | p | p, corrected | Result |
+|---|---:|:---:|:---:|---:|---:|---|
+| Look | 0.0 | −0.7 to +0.8 | 3 / 2 / 5 | 1.00 | 1.00 | no difference shown |
+| Tokens without the start | +2,509 | −7,964 to +12,010 | 5 / 0 / 5 | 0.65 | 1.00 | no difference shown |
+| Priced tokens | +59,717 | +25,531 to +95,328 | 1 / 0 / 9 | 0.010 | 0.039 | **Claude alone cheaper** |
+| Minutes | +1.3 | −0.4 to +3.1 | 4 / 0 / 6 | 0.20 | 0.59 | no difference shown |
+
+- *Tokens without the start*: the context at the end, minus what every agent holds before its first step (about 59,000). *Priced tokens*: new input × 1.25, input from the cache × 0.1, output × 5.
+- *Interval*: bootstrap with 10,000 draws. *p*: exact sign-flip test on the pairs. *Corrected*: Holm, for four tests.
+- **Build:** all 20 results had no errors, no broken links and nothing more than 5 pt too wide.
+- **Text:** no side lost or changed words of an author. We went through all differences that the checker listed. They were author blocks set in the new form, broken equations, spacing and the style of the references.
+
+**Where PaperMorph was better:** 01832 fits three full pages (Claude alone: four, the last nearly empty), and the reference list of 01892 has the right letter size.
+
+**Where it was worse:** the references of 01724 and 01809 came without a `.bib` file, and PaperMorph kept them as they were printed, while Claude alone rebuilt them in IEEE style. Tables in 01674 were cramped, and its citations printed as [4,5] instead of [4], [5]. In 01817, seven references lost their arXiv links, because the IEEE style prints none; Claude alone kept them.
+
+**A fault the check caught:** in 01817 the script that levels the last columns made a whole table vanish. The check reported it and the agent repaired it before delivery. After the round we repaired this and the [4,5] fault.
+
+**The released version is not exactly the tested one.** Besides these two repairs, a code review after the round found rare cases that no test paper had: code listings with a `%` or `$$`, text behind `\else`, a `.bib` file outside the paper's folder, and a guard that was too generous with braces and spaces in a `.bib`. They are repaired and have tests. The numbers above belong to the version before these repairs.
+
+## Round 2: ten papers
+
+The skill had just been changed to use fewer tokens. It did, and its pages looked worse to both judges.
+
+| Paper | Look, blind (1–10) | Tokens without the start | Priced tokens | Minutes |
+|---|:---:|:---:|:---:|:---:|
+| | *with / alone* | *with / alone* | *with / alone* | *with / alone* |
+| [2403.01307](https://arxiv.org/abs/2403.01307) | 7 / **8** | **56k** / 67k | 230k / **213k** | 6.8 / **6.2** |
+| [2403.01328](https://arxiv.org/abs/2403.01328) | 6 / **7** | **79k** / 96k | **304k** / 321k | 9.3 / **8.6** |
+| [2403.01342](https://arxiv.org/abs/2403.01342) | 5 / **8** | **69k** / 88k | **263k** / 301k | **8.7** / 9.1 |
+| [2403.01443](https://arxiv.org/abs/2403.01443) | 7 / **8** | **77k** / 86k | **285k** / 324k | 12.3 / **11.4** |
+| [2403.01487](https://arxiv.org/abs/2403.01487) | 6 / **7** | 96k / 96k | 396k / **312k** | 12.3 / **11.7** |
+| [2403.01492](https://arxiv.org/abs/2403.01492) | 7 / **8** | 80k / **77k** | 304k / **258k** | 11.8 / **8.6** |
+| [2403.01503](https://arxiv.org/abs/2403.01503) | 7 / **8** | **74k** / 79k | 329k / 329k | **10.5** / 12.4 |
+| [2403.01522](https://arxiv.org/abs/2403.01522) | 8 / 8 | **51k** / 87k | **217k** / 305k | **8.0** / 11.8 |
+| [2403.01525](https://arxiv.org/abs/2403.01525) | **8** / 7 | **67k** / 81k | **227k** / 255k | **7.2** / 8.6 |
+| [2403.01573](https://arxiv.org/abs/2403.01573) | 6 / **8** | **78k** / 102k | **341k** / 370k | **14.5** / 15.1 |
+| **Mean** | 6.7 / **7.7** | **73k** / 86k | **289k** / 299k | **10.1** / 10.3 |
+
+| Measure | Mean difference (with − alone) | 95 % interval | Wins / ties / losses of PaperMorph | p | p, corrected | Result |
+|---|---:|:---:|:---:|---:|---:|---|
+| Look | −1.0 | −1.6 to −0.4 | 1 / 1 / 8 | 0.031 | 0.094 | **Claude alone better** (not after the correction) |
+| Tokens without the start | −13,205 | −20,220 to −6,427 | 9 / 0 / 1 | 0.006 | 0.023 | **PaperMorph better** |
+| Priced tokens | −9,376 | −36,502 to +20,356 | 6 / 0 / 4 | 0.55 | 1.00 | no difference shown |
+| Minutes | −0.2 | −1.4 to +0.9 | 5 / 0 / 5 | 0.74 | 1.00 | no difference shown |
+
+The scripts, not the agents, had seen these papers before, in the test of the scripts below. The judges named small figures and tables, floats far from their text, unnumbered headings and lower-case names in references. Those are the faults repaired before round 3.
+
+## Round 1: five papers
 
 Four LaTeX papers from arXiv to the IEEE style, and one Word paper from Zenodo to the Elsevier style. Each side was a fresh agent with the same model, files and [prompt](PROMPT.md); one sentence differed. One run each, no help, no second try.
 
@@ -26,7 +101,7 @@ Both sides, all ten runs: no build errors, no broken links, nothing more than 5 
 
 One of the papers (01226) showed a real fault of PaperMorph: the converter dropped "et al." and "e.g.", because a style file defined them. The agent noticed it and worked around it. It is repaired now: 9 of 9 "et al." are kept, before it was 1 of 9.
 
-## 2. The scripts alone
+## The scripts alone
 
 No agent, no hand work: read, convert to IEEE, build, compare. 199 papers were judged in the order of their arXiv numbers, 27 fitted the rules, 25 were used. Every skipped paper has its reason in [papers.json](papers.json); the most common one was that this computer could not build the original.
 
@@ -58,9 +133,9 @@ The checker listed the differences in this table. It has one weak place that we 
 
 **What this means:** the scripts alone are not enough for a paper with an unusual style. Someone, you or Claude, must work through the list.
 
-## 3. Hidden changes
+## Hidden changes
 
-Added after part 1, so it is not in the protocol. We put one small change into a finished result of Claude alone and asked whether PaperMorph's check reports it.
+Added after round 1, so it is not in the protocol. We put one small change into a finished result of Claude alone and asked whether PaperMorph's check reports it.
 
 | Hidden change | Found |
 |---|---:|
@@ -74,21 +149,25 @@ Added after part 1, so it is not in the protocol. We put one small change into a
 | + and − swapped in a formula | 8 / 8 |
 | **All** | **66 / 66** |
 
-The papers are the five of part 1, and the kinds of change are ours. Another kind of change, or a paper the reader misunderstands, may still get through.
+The papers are the five of round 1, and the kinds of change are ours. Another kind of change, or a paper the reader misunderstands, may still get through.
 
 ## What to keep in mind
 
 - **We are not neutral.** Claude helped to write PaperMorph, planned this benchmark and ran it. The rules were written before the runs, and the changes to them are dated in [PROTOCOL.md](PROTOCOL.md).
-- **It is small.** Five pairs with one run each: a difference of one point in look can be chance.
-- The judge of the look was also Claude. It saw page images only, marked X and Y in random order.
+- **It is small.** Ten pairs with one run each find large differences only. "No difference shown" does not prove that both are equal.
+- The judges of the look were also Claude, one in round 1 and two in rounds 2 and 3. They saw page images only, marked X and Y in random order.
 - PaperMorph normally calls separate reviewers. Here neither side could start other agents, so that the cost could be compared. This is a handicap for PaperMorph in quality, and it makes it look cheaper than a full run.
-- The protocol planned a score for honesty. It was not made. Both sides reported their differences in all runs.
+- In round 1 "tokens" is the whole context at the end, with the 59,000 that every agent holds before it starts.
+- We hid changes only to test PaperMorph's check. We did not measure how many of them Claude alone would find.
+- The protocol of round 1 planned a score for honesty. It was not made. Both sides reported their differences in all runs.
 - Only papers that build with a small MiKTeX are in the set, and nearly all go from LaTeX to IEEE.
 
 ## What we changed because of it
 
 - LaTeX to LaTeX: the skill now keeps the author's files and changes only the frame. Both sides worked best that way.
-- The [Layout Fixer](../agents/layout-fixer.md) repairs wide tables, floats and title blocks. It works behind [`guard.py`](../scripts/guard.py): if anything but layout commands differs afterwards, all its work is put back. It was made from the faults of the development papers. In part 1 no side could call other agents, so its use is not measured yet.
+- The [Layout Fixer](../agents/layout-fixer.md) repairs wide tables, floats and title blocks. It works behind [`guard.py`](../scripts/guard.py): if anything but layout commands differs afterwards, all its work is put back. It was made from the faults of the development papers. No side could call other agents in these rounds, so its use is not measured yet.
+- The [Token Manager](../agents/token-manager.md): rules for what is read, who is called and when to stop. It saved tokens in round 2 and not in round 3.
+- `morph.py short` puts a LaTeX paper into the new class with one command, and the `frame_*.py` scripts set sizes, floats, headings and references.
 - Every fault repaired in the converter got a test in [`test_benchmark_faults.py`](../tests/test_benchmark_faults.py).
 
 ## Run it again
@@ -98,10 +177,11 @@ You need `pdflatex`, `latexmk`, `pdftotext` and `pdftoppm`. Work in an empty fol
 | Script | Job |
 |---|---|
 | [`collect.py`](tools/collect.py) | takes papers from arXiv by the rules and builds the originals |
-| [`run_set.py`](tools/run_set.py) | part 2: the scripts alone |
+| [`run_set.py`](tools/run_set.py) | the scripts alone |
 | [`score_pdf.py`](tools/score_pdf.py) | the independent text comparison |
-| [`score_pairs.py`](tools/score_pairs.py), [`blind_sheets.py`](tools/blind_sheets.py) | part 1: scores, and page images for the judge |
-| [`hidden_changes.py`](tools/hidden_changes.py) | part 3 |
-| [`table.py`](tools/table.py) | prints the table of part 2 |
+| [`score_pairs.py`](tools/score_pairs.py), [`blind_sheets.py`](tools/blind_sheets.py) | with and without: scores, and page images for the judge |
+| [`cost.py`](tools/cost.py), [`stats.py`](tools/stats.py) | rounds 2 and 3: tokens and minutes from the logs, and the statistics |
+| [`hidden_changes.py`](tools/hidden_changes.py) | the hidden changes |
+| [`table.py`](tools/table.py) | prints the table of the scripts |
 
 The scripts keep the paper names and folder layout of our runs. All numbers are in [`results/`](results).

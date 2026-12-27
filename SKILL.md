@@ -22,62 +22,48 @@ The scripts do the exact, repetitive work (reading, writing, comparing). Agents 
 
 ## Setup
 
-`SKILL` below is the folder of this file. Scripts need Python 3.10+ and the packages in `requirements.txt`.
-
-```bash
-python SKILL/scripts/doctor.py      # what works on this computer, and what each missing tool means
-```
-
-Make a work folder, e.g. `<paper-name>-work/`, next to the paper or in a temp area; the deliverable goes in its own clean folder.
-
-Begin with one command. It locks the author's files, so that the audit can prove they were not touched, and reads the paper and the template at the same time:
-
-```bash
-python SKILL/scripts/morph.py start PAPER TEMPLATE -o WORK     # add --root FOLDER for a LaTeX project whose main file uses ../
-```
+`SKILL` below is the folder of this file. Scripts need Python 3.10+ and the packages in `requirements.txt`; `python SKILL/scripts/doctor.py` says what works on this computer. Make a work folder, e.g. `<paper-name>-work/`, next to the paper or in a temp area; the deliverable goes in its own clean folder.
 
 Settle these from what the user gave; ask one short question only if you truly cannot tell:
 
 | Question | Default |
 |---|---|
 | Output format | What they asked for. Otherwise the kind of the template: LaTeX kit → LaTeX, Word template → Word. Template is only a PDF → the other format than the paper |
-| Paper is a zip/folder of LaTeX | unpack it into a new folder and give `start` the main `.tex` file (the one with `\documentclass`) |
+| Paper is a zip/folder of LaTeX | unpack it into a new folder and use the main `.tex` file (the one with `\documentclass`) |
 | Paper is a PDF | ask for the Word or LaTeX source: text pulled out of a PDF is not reliable enough for this job |
 | Anonymous or camera-ready | what the template page says for submission; name your choice |
 
+## Token Manager
+
+You lead the job, so you also wear this hat ([brief](agents/token-manager.md)). In short: **do not read the body of the paper** (scripts move and compare it; open only lines a report names), read a guide only when its step starts, write no converter of your own, collect all repairs of a round into one edit and check once, look only at pages that changed. It never saves on the lock, the comparison of every word, the guard, a look at every page, or the Seal.
+
 ## The work, stage by stage
 
-Read [references/council.md](references/council.md) before stage 1: it holds the agent roles, their briefs and the rules of the council. This skill asks you to use agents: launch the ones named below, in parallel where it says so. If no agent tool is available, do each role yourself, one after another, with a fresh look each time.
+This skill asks you to use agents: launch the ones named below, in parallel where it says so. If no agent tool is available, do each role yourself, one after another, with a fresh look each time, from the task files.
 
-### Stage 1 - Understand
+### Stages 1 and 2 - Understand and convert
 
-**Scout (template analyst)** works from `WORK/template/`, which `start` made with `inspect_template.py`. For a link this saves the page text and *lists* the files behind it. Read the whole page text, then ask the user before running `inspect_template.py` again on the chosen file with `--download` and a new `-o` folder. For a PDF-only template read [references/template-from-pdf.md](references/template-from-pdf.md). `report.md` ends with the sentences of the template that sound like rules: a first draft, to be checked and completed. The analyst writes `WORK/rules.md`: every rule the template gives (class and options, sections required and their order, abstract length, caption position, citation and reference style, page limit, anonymity, declarations), each with where it was found.
+**LaTeX to LaTeX with the class at hand: the short way.** One command locks the author's files, reads the paper, and puts its unchanged body into the new frame: class, title, abstract, keywords, citations, floats, wide equations.
 
-**Librarian (paper cataloguer)** settles the lines under `CHECK BY HAND` that `start` printed. Compare the printed inventory (headings, figures, tables, equations, references) with the paper yourself; call the agent only when there are real gaps. A wrong inventory spoils everything after it. Small faults (a heading taken for text, a missed caption) are corrected in `paper.json` ([references/paper-json.md](references/paper-json.md) explains its fields); never change wording there.
+```bash
+python SKILL/scripts/morph.py short PAPER.tex TEMPLATE_FOLDER -o WORK --result RESULT --class IEEEtran --options conference
+```
+Run it **before** you open the paper: it prints the author block and every line that needs you. Its answer is one screen. Do what it asks, nothing more:
+1. Write the author block into `RESULT/main.tex` from the source it prints: every name, mark, address and note, in the commands of the class. Things the class has no place for (ACM's CCS concepts) are left out of the pages and named in the final answer.
+2. Repair the lines `BY HAND`. Open only those lines, and do not print `main.tex`. `is not known` or a line about typed names needs only a look.
+3. It has already set figure and table sizes, floats near their mention, headings, theorem style, capitals of names in the reference titles, and level columns on the last page. On the sheets look for what it cannot see: letters in a figure or table too small to read, a float far from its text, a page half empty.
+4. Write `WORK/rules.md` in a few lines: class, options, columns, caption places, reference style, and what the template or the user demands.
 
-### Stage 2 - Convert
-
-- To LaTeX: follow [references/word-to-latex.md](references/word-to-latex.md) (`write_latex.py`, then assemble the template's main file). As soon as it builds, run `python SKILL/scripts/fit_equations.py RESULT/main.tex` once: it breaks equations that are wider than the column, without changing the maths.
-- To Word: follow [references/latex-to-word.md](references/latex-to-word.md) (`write_docx.py` with the template's styles or the measured spec).
-
-**LaTeX to LaTeX: take the short way first.** Copy the author's own files and change only the frame: class, title block, abstract and keywords, citation package, bibliography style, float widths. Leave the body as the author wrote it; it cannot lose a word that way. Never retype a passage. Then run stage 3 as always. Use `write_latex.py` when the source is tied to its old class (many private commands or environments) or does not build with the new one. If the draft of the converter garbles one part, such as the title block, copy that part from the author's file instead of repairing the draft.
-
-Word→Word uses the same scripts: the reader follows the paper, the writer follows the output.
-
-For a long paper (more than about 12 pages or 6 tables) give the finishing work to several agents at once, each owning its own files (`sections/03-*.tex` belongs to one agent only). The main file, bibliography and shared settings stay with you, so that two agents never write the same file.
+**Everything else** (Word on one side, a template link or PDF, a class nobody knows, or `short` said STOPPED): follow [references/long-way.md](references/long-way.md).
 
 ### Stage 3 - Checks by script
 
 ```bash
-python SKILL/scripts/morph.py check WORK RESULT --allow WORK/allow.txt     # leave out --allow while there is no such file
+python SKILL/scripts/morph.py check WORK RESULT/main.tex --allow WORK/allow.txt     # leave out --allow while there is no such file
 ```
-Every run builds the pages new (`WORK/pages-1`, `pages-2`, ...), compares every word, reference, citation, number and count with the locked paper, and writes `WORK/check-N.md`. It uses `render.py`, `check_text.py` and `check_parts.py`, which also work alone (`--help`). If the paper cites with raised numbers, add `--superscript-cites`. Both read the files themselves, not `paper.json`, so they also catch faults of the converter. Exit code 0 means no difference. The pages and the comparisons run at the same time.
+Every run builds the pages new (`WORK/pages-1`, `pages-2`, ...), compares every word, reference, citation, number and count with the locked paper, and writes `WORK/check-N.md`. If the paper cites with raised numbers, add `--superscript-cites`. It reads the files themselves, so it also catches faults of the converter. Exit code 0 means no difference.
 
-The report ends with the **second witness**, a separate Rust program in `engine/` that reads the words in its own way. Its lines are hints: look at each one, they do not change the verdict. `NOT RUN` means that only one program compared the words; say so in the answer, and never work around a computer that refuses to start it.
-
-A LaTeX paper without its `.bib` is read from the `.bbl` (a note says so): compare the references with the paper's PDF.
-
-Every reported line is either fixed or explained by the template (for example the word "Abstract" that the class prints itself). Put explained lines in `WORK/allow.txt` and pass it with `--allow` (`check_parts.py` has no such list: explain its lines in the answer):
+Every reported line is either fixed or explained by the template (for example the word "Abstract" that the class prints itself). Put explained lines in `WORK/allow.txt`; `check_parts.py` has no such list: explain its lines in the answer.
 ```
 Abstract # the class prints this word itself
 Acknowledgment => Acknowledgments # the acks environment prints the plural
@@ -85,7 +71,10 @@ Acknowledgment => Acknowledgments # the acks environment prints the plural
 ```
 A line accepts only that text, not the rest of its paragraph. Never add one only to make the check quiet.
 
-What the lines of `check_parts.py` mean: `CITATION` = another reference is cited at that place; `COUNT` = fewer pictures, tables, formulas or equation numbers; `TABLE` = a cell stands in another column; `LINK LOST` = a web address is gone; for a reference it names the field that differs (year, given names, "et al.").
+- `CITATION` = another reference is cited at that place; `COUNT` = fewer pictures, tables, formulas or equation numbers; `TABLE` = a cell stands in another column; `LINK LOST` = a web address is gone; for a reference it names the field that differs.
+- `NOT CHECKED` = a LaTeX command the checker does not know: look at each place in the PDF, then add the command (`\name`) to the `--allow` file.
+- **Second witness**: a separate Rust program in `engine/` that reads the words in its own way. Its lines are hints. `NOT RUN` means that only one program compared the words; say so, and never work around a computer that refuses to start it.
+- A LaTeX paper without its `.bib` is read from the `.bbl` (a note says so): compare the references with the paper's PDF.
 
 ### Repairs of the layout
 
@@ -95,7 +84,7 @@ Wide tables, algorithms, boxes and drawings that the scripts could not fit go to
 python SKILL/scripts/guard.py save RESULT -o WORK/guard-1      # before the agent starts
 python SKILL/scripts/guard.py check WORK/guard-1               # after it has finished
 ```
-`SAME TEXT` means that only layout commands changed (the list is in `guard_source.py`; every other change of the source is refused). Exit code 2: close the program that holds a file open, then run `check` again. After `REFUSED` every change was put back: start again with a new folder and tell the agent which line was refused. Use the guard for **every** agent that repairs a finished result. Builders work before that point; stage 3 compares what they made with the original. The old text stays the measure: never save again to get a refused change through.
+`SAME TEXT` means that only layout commands changed. Exit code 2: close the program that holds a file open, then run `check` again. After `REFUSED` every change was put back: start again with a new folder and tell the agent which line was refused. Use the guard for **every** repair of a finished result, also your own. The author block is written before that point; stage 3 compares it with the original. Never save again to get a refused change through.
 
 ### Stage 4 - Council
 
@@ -106,7 +95,7 @@ python SKILL/scripts/guard.py check WORK/guard-1               # after it has fi
 - **Detail Hunter** (tables, maths, references): every table, compared cell by cell.
 - **Word Guardian** (words): only the lines a script could not decide.
 
-Launch those marked CALL in one message, with the briefs of [references/council.md](references/council.md). They only read and report. Give them the task file, not the whole paper: this keeps the council fast and cheap. You are the chair: check each finding (reviewers are sometimes wrong), fix the true ones together, run `check` once, and call again only those with something new. After three rounds, stop and tell the user honestly what is left.
+Launch those marked CALL in one message, with the briefs of [references/council.md](references/council.md). They only read and report. Give them the task file, not the whole paper. You are the chair: check each finding (reviewers are sometimes wrong), fix the true ones together, run `check` once, and call again only those with something new. After three rounds, stop and tell the user honestly what is left. Without an agent tool you need no briefs: read the task files marked CALL, look at the sheets, and judge.
 
 Do not skip this stage because the scripts are green: a script cannot see an ugly page or a missed journal rule.
 
@@ -120,7 +109,7 @@ When the council is done, the **Seal (change auditor)**, a fresh agent that made
 
 ### Stage 6 - Deliver
 
-Give a clean folder: LaTeX → main file, sections, `.bib`, figures, the template's class files, the built PDF (from `WORK/pages-N/build`), and none of `.aux .log .out .blg .bcf .run.xml .toc .synctex.gz .fls .fdb_latexmk` (keep `.bbl`, arXiv and some journals want it). Remove template files nobody uses, such as its sample `.bib` and pictures. Word → the `.docx` (and a PDF if one could be made). Test it once from a fresh copy, so nothing depends on the work folder.
+For LaTeX, `python SKILL/scripts/morph.py deliver WORK RESULT/main.tex` puts the PDF and `.bbl` of the last check into the folder and lists it; that check built a fresh copy, so no further build is needed. Give a clean folder: LaTeX → main file, sections, `.bib`, figures, the template's class files, the built PDF (from `WORK/pages-N/build`), and none of `.aux .log .out .blg .bcf .run.xml .toc .synctex.gz .fls .fdb_latexmk` (keep `.bbl`, arXiv and some journals want it). Remove template files nobody uses, such as its sample `.bib` and pictures. Word → the `.docx` (and a PDF if one could be made). Test it once from a fresh copy, so nothing depends on the work folder.
 
 Final answer, short and in plain words:
 - where the files are, and which file to open first;
@@ -136,5 +125,3 @@ Final answer, short and in plain words:
 - [references/platforms.md](references/platforms.md) - how to start agents and look at images in Claude Code, Codex and others. Read it if you are unsure how your tool does this.
 - [references/paper-json.md](references/paper-json.md) - the fields of `paper.json`, for corrections by hand.
 - `tests/` - after changing any script run every `python tests/test_*.py`. Use only invented papers for tests, never a user's manuscript.
-
-`check_text.py` also fails with `NOT CHECKED` when it meets a LaTeX command it does not know: look at each place in the PDF, then add the command (`\name`) as a line of the `--allow` file.

@@ -16,7 +16,7 @@ from common import read_text
 
 DISPLAY = re.compile(r'\\begin\{(equation|align)(\*?)\}(.*?)\\end\{\1\2\}|\\\[(.*?)\\\]', re.S)
 OTHER = re.compile(r'\\begin\{(?:gather|multline|eqnarray|alignat|flalign)\*?\}')
-VERBATIM = re.compile(r'\\begin\{(verbatim|lstlisting)\*?\}.*?\\end\{\1\*?\}', re.S)
+VERBATIM = re.compile(r'\\begin\{(verbatim|Verbatim|BVerbatim|LVerbatim|alltt|minted|lstlisting)\*?\}.*?\\end\{\1\*?\}', re.S)
 TOKEN = re.compile(r'\\[A-Za-z]+|\\.|~{2,}|.', re.S)
 TAIL = re.compile(r'\s*(?:\\tag\*?\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}|\\label\{[^}]*\}|\\(?:notag|nonumber)(?![A-Za-z]))', re.S)
 RELATIONS = {'=', '<', '>', r'\leq', r'\geq', r'\le', r'\ge', r'\approx', r'\sim', r'\simeq', r'\cong', r'\equiv', r'\propto', r'\neq', r'\ne', r'\ll', r'\gg', r'\coloneqq',

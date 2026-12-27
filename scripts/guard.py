@@ -16,6 +16,8 @@ import sys
 from pathlib import Path
 
 import common  # noqa: F401  (sets the console to UTF-8)
+from common import read_text
+from frame_bib import same_but_braces
 from guard_source import outside, source_faults, twins
 
 HERE = Path(__file__).resolve().parent
@@ -41,9 +43,14 @@ def save(args):
     return 0
 
 
-def forbidden(before, now):
+def only_braces(name, saved, folder):
+    """Braces in a .bib keep the capitals of a name when the style prints titles small; the entry itself is the same."""
+    return name.lower().endswith('.bib') and (folder / name).is_file() and same_but_braces(read_text(saved / name), read_text(folder / name))
+
+
+def forbidden(before, now, saved, folder):
     """Files that only the template or the author may change. A PDF that is new was built by the agent and does no harm."""
-    changed = [n for n in before if before[n] != now.get(n) and Path(n).suffix.lower() not in MAY_CHANGE]
+    changed = [n for n in before if before[n] != now.get(n) and Path(n).suffix.lower() not in MAY_CHANGE and not only_braces(n, saved, folder)]
     added = [n for n in now if n not in before and Path(n).suffix.lower() not in (*MAY_CHANGE, *BUILT)]
     return [f'FILE CHANGED: {n}' for n in changed] + [f'FILE ADDED: {n}' for n in added] + twins(before, now)
 
@@ -86,7 +93,7 @@ def check(args):
         raise SystemExit(f'{guard} has refused a version already: save again with a new folder')
     faults = []
     if not refused.exists():
-        faults = forbidden(job['files'], files(result.parent))
+        faults = forbidden(job['files'], files(result.parent), saved, result.parent)
         faults += compared(saved / result.name, result) + source_faults(saved / result.name, result) if result.is_file() else [f'FILE GONE: {result.name}']
         if not faults:
             print('SAME TEXT: only the layout changed')

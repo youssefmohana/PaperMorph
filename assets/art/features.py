@@ -92,7 +92,7 @@ def references():
 
 
 def tokens():
-    s = scene('tokens', 9, 'Fast and light', 'Scripts do the exact work, agents judge', 'scripts read, convert, compare and measure; each agent reads one small file')
+    s = scene('tokens', 9, 'Scripts first', 'Scripts do the exact work, agents judge', 'scripts read, convert, compare and measure; each agent reads one small file')
     s.add(rect(30, 98, 226, 236, SCRIPT[0], 16, SCRIPT[1]), text(143, 130, 'Scripts', 21, INK, 700, 'middle'))
     for k, job in enumerate(('read', 'convert', 'compare', 'measure')):
         y = 152 + 43 * k

@@ -10,18 +10,54 @@ DROP0 = set('centering raggedright raggedleft noindent indent maketitle newpage 
 
 
 def verb_text(m):
-    return r'\texttt{%s}' % re.sub(r'[\\{}$&#%_~^]', lambda c: {'\\': r'\textbackslash{}', '~': r'\textasciitilde{}', '^': r'\textasciicircum{}'}.get(c[0], '\\' + c[0]), m[2])
+    return r'\texttt{%s}' % re.sub(r'[\\{}$&#%_~^]', lambda c: {'\\': r'\textbackslash{}', '~': r'\textasciitilde{}', '^': r'\textasciicircum{}'}.get(c[0], '\\' + c[0]), m[3])
+
+
+CODE = r'\\begin\s*\{((?:verbatim|Verbatim|BVerbatim|LVerbatim|alltt|lstlisting|minted)\*?)\}.*?\\end\s*\{\%d\}'  # printed letter for letter
+LITERAL = re.compile(r'(?P<skip>(?<!\\)(?:\\\\)*%[^\n]*|\\(?:url|href|path|nolinkurl)\s*\{[^{}\n]*\})|\\(?:verb|lstinline)\*?([^A-Za-z\s{*])(.*?)\2|' + CODE % 4, re.S)
+CONDITION = re.compile(r'\\(if[A-Za-z@]*|else|fi)(?![A-Za-z@])')
+NO_CONDITION = re.compile(r'if(?:f|thenelse|blank|notblank|toggle|bool|str\w+|def\w+|cs\w+|num\w+|dim\w+|boolexpr)')  # these need no \\fi
+
+
+def without_switched_off(s):
+    r"""\iffalse .. \else .. \fi as LaTeX prints it: only the part behind \else."""
+    at = 0
+    while m := re.compile(r'\\iffalse(?![A-Za-z@])').search(s, at):
+        depth, other, end = 0, None, None
+        for t in CONDITION.finditer(s, m.start()):
+            if t[1].startswith('if'):
+                depth += not NO_CONDITION.fullmatch(t[1]) or t[1] == 'ifdefined'
+            elif t[1] == 'else':
+                other = t if depth == 1 and not other else other
+            else:
+                depth -= 1
+                if not depth:
+                    end = t
+                    break
+        if not end:
+            at = m.end()  # its \fi stands in another file
+            continue
+        s = s[:m.start()] + (s[other.end():end.start()] if other else '') + s[end.end():]
+        at = m.start()
+    return s
 
 
 def strip_comments(s):
     verb = []
-    s = re.sub(r'\\(?:verb|lstinline)\*?([^A-Za-z\s{*])(.*?)\1', verb_text, s)
-    s = re.sub(r'\\begin\{(verbatim\*?|lstlisting|minted)\}.*?\\end\{\1\}', lambda m: verb.append(m[0]) or '\x00%d\x00' % (len(verb) - 1), s, flags=re.S)
+
+    def literal(m):
+        if m['skip'] is not None:
+            return m[0]
+        if m[4]:
+            verb.append(m[0])
+            return '\x00%d\x00' % (len(verb) - 1)
+        return verb_text(m) if '\n' not in m[3] else m[0]
+    s = LITERAL.sub(literal, s)
     s = re.sub(r'\\(?:url|href|path|nolinkurl)\s*\{[^{}\n]*\}', lambda m: m[0].replace('%', '\x01'), s)  # % is a normal character there
     s = re.sub(r'(?m)^[ \t]*%.*\n?', '', s)
     s = re.sub(r'(?<!\\)((?:\\\\)*)%.*\n[ \t]*(?=\n)', r'\1\n', s)  # an empty line after a comment still ends the paragraph
     s = re.sub(r'(?<!\\)((?:\\\\)*)%.*\n?[ \t]*', r'\1', s).replace('\x01', '%')
-    s = re.sub(r'\\begin\{comment\}.*?\\end\{comment\}|\\iffalse\b.*?\\fi\b', '', s, flags=re.S)
+    s = without_switched_off(re.sub(r'\\begin\{comment\}.*?\\end\{comment\}', '', s, flags=re.S))
     return re.sub(r'\x00(\d+)\x00', lambda m: verb[int(m[1])], s)
 
 
@@ -68,7 +104,7 @@ def without_lengths(s):
 
 def common_forms(s):
     """Other ways to write the same command: \\begin {abstract}, \\multirow{2}*{..}, and the title commands of some journals."""
-    s = re.sub(r'\\(begin|end)[ \t]+\{', r'\\\1{', s)
+    s = re.sub(r'\\(begin|end)[ \t]+\{', r'\\\1{', re.sub(r'\\suppressfloats(?![A-Za-z])\s*(?:\[\w\])?|\\balance(?![A-Za-z])|\\bstctlcite\s*(?:\[[^\]]*\])?\{[^}]*\}', '', s))
     s = re.sub(r'(\\multirow\s*\{[^{}]*\})\s*\*\s*\{', r'\1{*}{', s)
     s = apart(re.sub(r'(&\s*)\$\$(?=\s*(?:&|\\\\))', r'\1', s))  # an empty formula in a cell
     theorems = '|'.join({'theorem', 'lemma', 'corollary', 'proposition', 'definition', *re.findall(r'\\newtheorem\*?\s*\{(\w+)\}', s)})

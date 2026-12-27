@@ -73,7 +73,7 @@ $papermorph Put my paper main.tex in the Word style of template.pdf     (Codex)
   </tr>
   <tr>
     <td><img src="assets/feature-references.svg" alt="References checked: wrong ones are marked, related papers go into a separate file" width="100%"></td>
-    <td><img src="assets/feature-tokens.svg" alt="Fast and light: scripts do the exact work, each agent reads one small file" width="100%"></td>
+    <td><img src="assets/feature-tokens.svg" alt="Scripts first: scripts do the exact work, each agent reads one small file" width="100%"></td>
   </tr>
   <tr>
     <td valign="top">Finds wrong years and DOIs, and suggests related papers. It adds nothing to your paper.<br><b>Say:</b> <i>"Check my references and find related papers."</i></td>
@@ -83,17 +83,18 @@ $papermorph Put my paper main.tex in the Word style of template.pdf     (Codex)
 
 ## With and without PaperMorph
 
-*Can Claude not simply do this alone?* Yes, and it does it well. We gave five published papers to Claude twice, once with PaperMorph and once without, and wrote the rules before the runs.
+*Can Claude not simply do this alone?* Yes, and it does it well. We gave published papers to Claude twice, once with PaperMorph and once without. This is the last round: ten papers that neither side had seen, with the rules and the code fixed before the first run.
 
-| | Claude with PaperMorph | Claude alone |
-|---|---|---|
-| Text of the author | kept on all 5 papers | kept on all 5 papers |
-| Errors in the built PDF | 0 | 0 |
-| Look of the pages, blind judge | **7.6** / 10, better on 4 papers | 7.0 / 10, better on 1 paper |
-| Tokens per paper | 190,000 | **148,000** |
-| Time per paper | 12.6 min | **10.5 min** |
+| Mean of ten papers | Claude with PaperMorph | Claude alone | Difference |
+|---|:---:|:---:|---|
+| Text of the author | kept on all 10 | kept on all 10 | none |
+| Errors in the built PDF | 0 | 0 | none |
+| Look of the pages, two blind judges | 7.3 / 10 | 7.3 / 10 | none shown (p = 1.0) |
+| Tokens \* | 106,000 | 103,000 | none shown (p = 0.65) |
+| Tokens weighted by price | 423,000 | **363,000** | Claude alone is cheaper (p = 0.01) |
+| Time | 11.1 min | 9.8 min | none shown (p = 0.20) |
 
-Five papers with one run each is a small test, so a small difference can be chance.
+\* Without the 59,000 that every agent holds before it starts. In the round before, PaperMorph used 15 % fewer tokens, but its pages looked worse (6.7 against 7.7). We repaired the faults and tested again on new papers. [All rounds, papers and statistics](benchmark/README.md).
 
 **Pros and cons**
 
@@ -101,12 +102,22 @@ Five papers with one run each is a small test, so a small difference can be chan
 |---|---|---|
 | Proof that the text is the same | ✅ the same scripts compare every paper and list what differs; they found 66 of 66 small changes that we hid in finished papers | ➖ Claude writes its own check each time, and you rely on its report |
 | Agents that repair the layout | ✅ work behind a guard: only layout commands may change, or their work is put back | ➖ no guard |
+| Look of the pages | ➖ equal | ➖ equal |
+| Reference list without a `.bib` file | ❌ stays as it was printed | ✅ rebuilt it in the new style |
 | References | ✅ checked online if you ask, suggestions in a separate file | ➖ you have to ask and check yourself |
-| Cost | ❌ 28 % more tokens, 19 % more time | ✅ cheaper and faster |
+| Cost | ❌ 16 % more, weighted by price | ✅ cheaper |
 | Setup | ❌ install it, Python needed | ✅ nothing to install |
-| Unusual paper styles | ❌ the converter can stumble; the check lists what to repair | ✅ flexible |
+| Unusual paper styles | ❌ the scripts can stumble; the check lists what to repair | ✅ flexible |
 
-**Use Claude alone** for a quick draft of a simple paper. **Use PaperMorph** when a changed number or a lost citation would hurt you, and you want a list instead of a promise.
+**Which one is best for you?**
+
+| You want | Take |
+|---|---|
+| a quick draft, or the lowest price | **Claude alone** |
+| good-looking pages | either one |
+| a paper with only a `.bbl` or a typed reference list, in the style of the new journal | **Claude alone** |
+| a list of every difference before you submit, made the same way each time | **PaperMorph** |
+| agents that cannot change your words while they repair tables and figures | **PaperMorph** |
 
 <details>
 <summary><b>The larger test: the scripts alone on 25 papers, with their failures</b></summary>
@@ -156,6 +167,7 @@ The reviewers run at the same time. After three rounds the skill stops and tells
 
 | Agent | Job | Called |
 |---|---|---|
+| [**Token Manager**](agents/token-manager.md) | a role of the leading agent: decides what is read, who is called and when to stop, and never drops a check | always |
 | **Scout** | reads the template and writes down its rules | once |
 | **Librarian** | settles parts of the paper that could not be read | only if there are some |
 | **Builder** | fits long papers to the template, part by part | long papers |
@@ -239,6 +251,7 @@ The animations are drawings of the steps, not recordings. The buttons in your ve
 <br>
 
 ```bash
+python scripts/morph.py short main.tex ieee-kit -o work --result result --class IEEEtran   # LaTeX to LaTeX in one step
 python scripts/morph.py start my.docx template.pdf -o work   # lock and read the paper, read the template
 python scripts/fit_equations.py result/main.tex              # break equations that are too wide
 python scripts/morph.py check work result/main.tex           # build the pages, compare every word, write a report
@@ -272,7 +285,7 @@ All test papers are invented. Please never add a real manuscript.
 |---|---|
 | [`SKILL.md`](SKILL.md) | the instructions Claude and Codex follow |
 | [`scripts/`](scripts) | reading, converting, checking |
-| [`agents/`](agents) | briefs of the Seal, the Layout Fixer, the Critic and the Reference Finder |
+| [`agents/`](agents) | briefs of the Token Manager, the Seal, the Layout Fixer, the Critic and the Reference Finder |
 | [`references/`](references) | detailed guides, and the [council of reviewers](references/council.md) |
 | [`engine/`](engine) | the second witness in Rust |
 | [`tests/`](tests) | tests with invented papers |
@@ -285,6 +298,7 @@ All test papers are invented. Please never add a real manuscript.
 
 - Tested on Windows with Word and MiKTeX. Not yet tested: converting papers in Codex, with LibreOffice, on macOS or on Linux.
 - LaTeX papers with an unusual style can come out of the converter with faults. The check lists most of them, also under `NOT CHECKED`. Nothing is finished before that list is empty or explained.
+- The IEEE reference style prints no arXiv numbers. If an entry has only that, the link is missing in the list.
 - Wide equations are broken in LaTeX results only, not in Word files.
 - **Always read the final PDF before you submit it.**
 
