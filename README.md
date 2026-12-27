@@ -83,7 +83,7 @@ $papermorph Put my paper main.tex in the Word style of template.pdf     (Codex)
 
 ## With and without PaperMorph
 
-*Can Claude not simply do this alone?* Yes, and it does it well. We gave published papers to Claude twice, once with PaperMorph and once without. This is the last round: ten papers that neither side had seen, with the rules and the code fixed before the first run.
+*Can Claude not simply do this alone?* Yes, and it does it well. We gave published papers to Claude twice, once with PaperMorph and once without. This is the last round of conversions: ten papers that neither side had seen, with the rules and the code fixed before the first run.
 
 | Mean of ten papers | Claude with PaperMorph | Claude alone | Difference |
 |---|:---:|:---:|---|
@@ -94,13 +94,14 @@ $papermorph Put my paper main.tex in the Word style of template.pdf     (Codex)
 | Tokens weighted by price | 423,000 | **363,000** | Claude alone is cheaper (p = 0.01) |
 | Time | 11.1 min | 9.8 min | none shown (p = 0.20) |
 
-\* Without the 59,000 that every agent holds before it starts. In the round before, PaperMorph used 15 % fewer tokens, but its pages looked worse (6.7 against 7.7). We repaired the faults and tested again on new papers. [All rounds, papers and statistics](benchmark/README.md).
+\* Without the 59,000 that every agent holds before it starts. In the round before, PaperMorph used 15 % fewer tokens, but its pages looked worse (6.7 against 7.7). We repaired the faults and tested again on new papers. Then we hid 59 small changes in these ten papers and let both sides search: both found all 59. [All rounds, papers and statistics](benchmark/README.md).
 
 **Pros and cons**
 
 | | With PaperMorph | Claude alone |
 |---|---|---|
-| Proof that the text is the same | ✅ the same scripts compare every paper and list what differs; they found 66 of 66 small changes that we hid in finished papers | ➖ Claude writes its own check each time, and you rely on its report |
+| Finds changed text in LaTeX | ➖ equal: 59 of 59 hidden changes | ➖ equal: 59 of 59, when asked to look |
+| The check itself | ✅ part of every run, with the same scripts, which you can run yourself | ➖ Claude makes a new one each time |
 | Agents that repair the layout | ✅ work behind a guard: only layout commands may change, or their work is put back | ➖ no guard |
 | Look of the pages | ➖ equal | ➖ equal |
 | Reference list without a `.bib` file | ❌ stays as it was printed | ✅ rebuilt it in the new style |
@@ -116,7 +117,8 @@ $papermorph Put my paper main.tex in the Word style of template.pdf     (Codex)
 | a quick draft, or the lowest price | **Claude alone** |
 | good-looking pages | either one |
 | a paper with only a `.bbl` or a typed reference list, in the style of the new journal | **Claude alone** |
-| a list of every difference before you submit, made the same way each time | **PaperMorph** |
+| to find out whether a LaTeX paper was changed | either one |
+| the same check on every paper, without asking for it | **PaperMorph** |
 | agents that cannot change your words while they repair tables and figures | **PaperMorph** |
 
 <details>

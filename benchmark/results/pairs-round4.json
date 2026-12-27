@@ -1,0 +1,262 @@
+{
+ "2403.01615": {
+  "with": {
+   "hidden": 4,
+   "found": 4,
+   "share": 100.0,
+   "others": 0,
+   "end": 83492,
+   "net": 24382,
+   "priced": 108564,
+   "output": 2122,
+   "minutes": 0.8,
+   "tools": 5
+  },
+  "alone": {
+   "hidden": 4,
+   "found": 4,
+   "share": 100.0,
+   "others": 0,
+   "end": 83505,
+   "net": 24395,
+   "priced": 106759,
+   "output": 1780,
+   "minutes": 0.7,
+   "tools": 5
+  }
+ },
+ "2403.01674": {
+  "with": {
+   "hidden": 4,
+   "found": 4,
+   "share": 100.0,
+   "others": 0,
+   "end": 86736,
+   "net": 27626,
+   "priced": 112766,
+   "output": 2175,
+   "minutes": 0.7,
+   "tools": 5
+  },
+  "alone": {
+   "hidden": 4,
+   "found": 4,
+   "share": 100.0,
+   "others": 0,
+   "end": 88842,
+   "net": 29732,
+   "priced": 118562,
+   "output": 2641,
+   "minutes": 0.9,
+   "tools": 5
+  }
+ },
+ "2403.01724": {
+  "with": {
+   "hidden": 5,
+   "found": 5,
+   "share": 100.0,
+   "others": 0,
+   "end": 96753,
+   "net": 37643,
+   "priced": 128686,
+   "output": 2683,
+   "minutes": 0.9,
+   "tools": 6
+  },
+  "alone": {
+   "hidden": 5,
+   "found": 5,
+   "share": 100.0,
+   "others": 0,
+   "end": 93352,
+   "net": 34242,
+   "priced": 123611,
+   "output": 2343,
+   "minutes": 1.3,
+   "tools": 5
+  }
+ },
+ "2403.01734": {
+  "with": {
+   "hidden": 7,
+   "found": 7,
+   "share": 100.0,
+   "others": 0,
+   "end": 108937,
+   "net": 49827,
+   "priced": 155643,
+   "output": 2810,
+   "minutes": 1.0,
+   "tools": 7
+  },
+  "alone": {
+   "hidden": 7,
+   "found": 7,
+   "share": 100.0,
+   "others": 0,
+   "end": 97955,
+   "net": 38845,
+   "priced": 134769,
+   "output": 3167,
+   "minutes": 0.9,
+   "tools": 7
+  }
+ },
+ "2403.01809": {
+  "with": {
+   "hidden": 5,
+   "found": 5,
+   "share": 100.0,
+   "others": 0,
+   "end": 98268,
+   "net": 39158,
+   "priced": 139900,
+   "output": 2687,
+   "minutes": 1.1,
+   "tools": 7
+  },
+  "alone": {
+   "hidden": 5,
+   "found": 5,
+   "share": 100.0,
+   "others": 0,
+   "end": 93658,
+   "net": 34548,
+   "priced": 133577,
+   "output": 2659,
+   "minutes": 0.9,
+   "tools": 6
+  }
+ },
+ "2403.01817": {
+  "with": {
+   "hidden": 7,
+   "found": 7,
+   "share": 100.0,
+   "others": 0,
+   "end": 130506,
+   "net": 71396,
+   "priced": 220419,
+   "output": 5216,
+   "minutes": 1.5,
+   "tools": 12
+  },
+  "alone": {
+   "hidden": 7,
+   "found": 7,
+   "share": 100.0,
+   "others": 0,
+   "end": 98394,
+   "net": 39284,
+   "priced": 149108,
+   "output": 4403,
+   "minutes": 1.3,
+   "tools": 7
+  }
+ },
+ "2403.01832": {
+  "with": {
+   "hidden": 6,
+   "found": 6,
+   "share": 100.0,
+   "others": 0,
+   "end": 85171,
+   "net": 26061,
+   "priced": 112471,
+   "output": 2353,
+   "minutes": 0.7,
+   "tools": 6
+  },
+  "alone": {
+   "hidden": 6,
+   "found": 6,
+   "share": 100.0,
+   "others": 0,
+   "end": 90976,
+   "net": 31866,
+   "priced": 119555,
+   "output": 2157,
+   "minutes": 0.6,
+   "tools": 6
+  }
+ },
+ "2403.01876": {
+  "with": {
+   "hidden": 7,
+   "found": 7,
+   "share": 100.0,
+   "others": 0,
+   "end": 97815,
+   "net": 38705,
+   "priced": 127929,
+   "output": 2027,
+   "minutes": 0.8,
+   "tools": 5
+  },
+  "alone": {
+   "hidden": 7,
+   "found": 7,
+   "share": 100.0,
+   "others": 0,
+   "end": 97443,
+   "net": 38333,
+   "priced": 140430,
+   "output": 2769,
+   "minutes": 0.8,
+   "tools": 8
+  }
+ },
+ "2403.01892": {
+  "with": {
+   "hidden": 8,
+   "found": 8,
+   "share": 100.0,
+   "others": 0,
+   "end": 116779,
+   "net": 57669,
+   "priced": 178155,
+   "output": 3561,
+   "minutes": 1.3,
+   "tools": 8
+  },
+  "alone": {
+   "hidden": 8,
+   "found": 8,
+   "share": 100.0,
+   "others": 0,
+   "end": 101851,
+   "net": 42741,
+   "priced": 140442,
+   "output": 3337,
+   "minutes": 1.6,
+   "tools": 6
+  }
+ },
+ "2403.01897": {
+  "with": {
+   "hidden": 6,
+   "found": 6,
+   "share": 100.0,
+   "others": 0,
+   "end": 97238,
+   "net": 38128,
+   "priced": 146619,
+   "output": 2622,
+   "minutes": 0.9,
+   "tools": 8
+  },
+  "alone": {
+   "hidden": 6,
+   "found": 6,
+   "share": 100.0,
+   "others": 0,
+   "end": 93259,
+   "net": 34149,
+   "priced": 125542,
+   "output": 2811,
+   "minutes": 0.8,
+   "tools": 5
+  }
+ }
+}

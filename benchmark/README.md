@@ -2,13 +2,49 @@
 
 People ask: *what does PaperMorph add over simply asking Claude to do it?* This is the answer we measured, including the parts where PaperMorph does not win.
 
-**In short.** Claude alone is good at this job, and PaperMorph does not beat it. In the last round, on ten papers nobody had touched, both got the same mark for the look of the pages (7.3 of 10) and used about the same tokens. With tokens weighted by their price, PaperMorph cost **16 % more**. Neither side lost or changed any words of an author, in any round. What PaperMorph adds is the check: the same scripts compare every result with your original and list what differs, so you do not have to trust anyone's word for it.
+**In short.** Claude alone is good at this job, and PaperMorph does not beat it. In the last round, on ten papers nobody had touched, both got the same mark for the look of the pages (7.3 of 10) and used about the same tokens. With tokens weighted by their price, PaperMorph cost **16 % more**. Neither side lost or changed any words of an author, in any round. The check does not find more either: in round 4 both sides found all 59 changes that we had hidden. What PaperMorph adds is a fixed way of working: the check is part of every run and is made by the same scripts, which you can run yourself, and layout repairs work behind a guard.
 
 | Round | Papers | Look, with / alone | Cost | Verdict |
 |---|---|:---:|---|---|
 | 1 | 5 | **7.6** / 7.0 | 28 % more tokens with PaperMorph | too small to say |
 | 2 | 10 | 6.7 / **7.7** | 15 % fewer tokens with PaperMorph, same price | Claude alone looked better |
-| **3, the last** | 10 new ones | 7.3 / 7.3 | same tokens, 16 % higher price with PaperMorph | look even, Claude alone cheaper |
+| 3, the last conversion | 10 new ones | 7.3 / 7.3 | same tokens, 16 % higher price with PaperMorph | look even, Claude alone cheaper |
+| 4, hidden changes | the 10 of round 3 | – | no difference shown | **a tie: both found 59 of 59** |
+
+## Round 4: who finds hidden changes?
+
+PaperMorph's scripts had found 66 of 66 hidden changes (below), but nobody had tested whether Claude alone finds them too. So we hid 59 small changes in the ten finished papers of round 3, always in the result of Claude alone, and gave the same files to both sides. The agents were told that there may be changes, not how many. The [rules](PROTOCOL.md), the files and the hidden places were fixed before the first run. The [prompt](PROMPT-find.md) differs in its last sentence only.
+
+**Result: a complete tie.** Both sides found 59 of 59, with no false alarm.
+
+| Paper | Hidden | Found | Tokens without the start | Priced tokens | Minutes |
+|---|:---:|:---:|:---:|:---:|:---:|
+| | | *with / alone* | *with / alone* | *with / alone* | *with / alone* |
+| [2403.01615](https://arxiv.org/abs/2403.01615) | 4 | 4 / 4 | 24k / 24k | 109k / **107k** | 0.8 / **0.7** |
+| [2403.01674](https://arxiv.org/abs/2403.01674) | 4 | 4 / 4 | **28k** / 30k | **113k** / 119k | **0.7** / 0.9 |
+| [2403.01724](https://arxiv.org/abs/2403.01724) | 5 | 5 / 5 | 38k / **34k** | 129k / **124k** | **0.9** / 1.3 |
+| [2403.01734](https://arxiv.org/abs/2403.01734) | 7 | 7 / 7 | 50k / **39k** | 156k / **135k** | 1.0 / **0.9** |
+| [2403.01809](https://arxiv.org/abs/2403.01809) | 5 | 5 / 5 | 39k / **35k** | 140k / **134k** | 1.1 / **0.9** |
+| [2403.01817](https://arxiv.org/abs/2403.01817) | 7 | 7 / 7 | 71k / **39k** | 220k / **149k** | 1.5 / **1.3** |
+| [2403.01832](https://arxiv.org/abs/2403.01832) | 6 | 6 / 6 | **26k** / 32k | **112k** / 120k | 0.7 / **0.6** |
+| [2403.01876](https://arxiv.org/abs/2403.01876) | 7 | 7 / 7 | 39k / **38k** | **128k** / 140k | 0.8 / 0.8 |
+| [2403.01892](https://arxiv.org/abs/2403.01892) | 8 | 8 / 8 | 58k / **43k** | 178k / **140k** | **1.3** / 1.6 |
+| [2403.01897](https://arxiv.org/abs/2403.01897) | 6 | 6 / 6 | 38k / **34k** | 147k / **126k** | 0.9 / **0.8** |
+| **All / mean** | 59 | 59 / 59 | 41k / **35k** | 143k / **129k** | 1.0 / 1.0 |
+
+| Measure | Mean difference (with − alone) | 95 % interval | Wins / ties / losses of PaperMorph | p | p, corrected | Result |
+|---|---:|:---:|:---:|---:|---:|---|
+| Share found | 0 | 0 to 0 | 0 / 10 / 0 | 1.00 | 1.00 | no difference shown |
+| False alarms | 0 | 0 to 0 | 0 / 10 / 0 | 1.00 | 1.00 | no difference shown |
+| Tokens without the start | +6,246 | +658 to +13,498 | 3 / 0 / 7 | 0.082 | 0.41 | no difference shown |
+| Priced tokens | +13,880 | +696 to +30,481 | 3 / 0 / 7 | 0.100 | 0.41 | no difference shown |
+| Minutes | 0.0 | −0.1 to +0.1 | 3 / 1 / 6 | 1.00 | 1.00 | no difference shown |
+
+What was hidden: citation swapped (7), digit in the text (7), year of a reference (6), "not" added (6), plural made singular (6), word removed (6), sign in a formula (5), two words swapped (5), opposite word (4), cross-reference swapped (3), sentence removed (3), digit in a table (1). The [full list](results/hidden-round4.json) has every place.
+
+**What this means.** Asked to compare two LaTeX files, Claude alone made its own comparison each time and missed nothing. PaperMorph's check is just as good, not better. Its agents also ran a comparison of their own beside the scripts, so the runs show what both together find.
+
+**What it does not show.** The test was too easy to separate the two: both reached the top. It covers LaTeX against LaTeX only. Word against LaTeX, where the two files cannot be compared line by line, was not tested. And here Claude was *asked* to look for changes.
 
 ## Round 3: ten new papers
 
@@ -133,9 +169,9 @@ The checker listed the differences in this table. It has one weak place that we 
 
 **What this means:** the scripts alone are not enough for a paper with an unusual style. Someone, you or Claude, must work through the list.
 
-## Hidden changes
+## The first test with hidden changes
 
-Added after round 1, so it is not in the protocol. We put one small change into a finished result of Claude alone and asked whether PaperMorph's check reports it.
+The scripts alone. Added after round 1, so it is not in the protocol. For the comparison with Claude alone see round 4. We put one small change into a finished result of Claude alone and asked whether PaperMorph's check reports it.
 
 | Hidden change | Found |
 |---|---:|
@@ -155,10 +191,10 @@ The papers are the five of round 1, and the kinds of change are ours. Another ki
 
 - **We are not neutral.** Claude helped to write PaperMorph, planned this benchmark and ran it. The rules were written before the runs, and the changes to them are dated in [PROTOCOL.md](PROTOCOL.md).
 - **It is small.** Ten pairs with one run each find large differences only. "No difference shown" does not prove that both are equal.
-- The judges of the look were also Claude, one in round 1 and two in rounds 2 and 3. They saw page images only, marked X and Y in random order.
+- The judges of the look were also Claude, one in round 1 and two in rounds 2 and 3; in round 4 a script counted. The judges saw page images only, marked X and Y in random order.
 - PaperMorph normally calls separate reviewers. Here neither side could start other agents, so that the cost could be compared. This is a handicap for PaperMorph in quality, and it makes it look cheaper than a full run.
 - In round 1 "tokens" is the whole context at the end, with the 59,000 that every agent holds before it starts.
-- We hid changes only to test PaperMorph's check. We did not measure how many of them Claude alone would find.
+- The 66 hidden changes tested the scripts only. Round 4 is the comparison with Claude alone, and it ended in a tie.
 - The protocol of round 1 planned a score for honesty. It was not made. Both sides reported their differences in all runs.
 - Only papers that build with a small MiKTeX are in the set, and nearly all go from LaTeX to IEEE.
 
@@ -180,8 +216,9 @@ You need `pdflatex`, `latexmk`, `pdftotext` and `pdftoppm`. Work in an empty fol
 | [`run_set.py`](tools/run_set.py) | the scripts alone |
 | [`score_pdf.py`](tools/score_pdf.py) | the independent text comparison |
 | [`score_pairs.py`](tools/score_pairs.py), [`blind_sheets.py`](tools/blind_sheets.py) | with and without: scores, and page images for the judge |
-| [`cost.py`](tools/cost.py), [`stats.py`](tools/stats.py) | rounds 2 and 3: tokens and minutes from the logs, and the statistics |
-| [`hidden_changes.py`](tools/hidden_changes.py) | the hidden changes |
+| [`cost.py`](tools/cost.py), [`stats.py`](tools/stats.py) | rounds 2 to 4: tokens and minutes from the logs, and the statistics |
+| [`hidden_changes.py`](tools/hidden_changes.py) | the 66 hidden changes, scripts only |
+| [`hide.py`](tools/hide.py), [`find_score.py`](tools/find_score.py) | round 4: hides the changes, and counts what each side found |
 | [`table.py`](tools/table.py) | prints the table of the scripts |
 
 The scripts keep the paper names and folder layout of our runs. All numbers are in [`results/`](results).

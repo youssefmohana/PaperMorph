@@ -1,11 +1,11 @@
-"""Round 2: paired statistics, as fixed in PROTOCOL.md. usage: stats.py pairs-round2.json"""
+"""Rounds 2 to 4: paired statistics, as fixed in PROTOCOL.md. usage: stats.py pairs-round2.json"""
 import itertools
 import json
 import random
 import sys
 
 DRAWS, SEED = 10_000, 1
-MEASURES = {'look': +1, 'net': -1, 'priced': -1, 'minutes': -1}  # +1: more is better
+MEASURES = {'look': +1, 'share': +1, 'others': -1, 'net': -1, 'priced': -1, 'minutes': -1}  # +1: more is better; only those in the file are used
 
 
 def sign_flip(d):
@@ -32,10 +32,11 @@ def holm(ps):
 
 def main():
     pairs = json.load(open(sys.argv[1], encoding='utf8'))
-    d = {k: [p['with'][k] - p['alone'][k] for p in pairs.values()] for k in MEASURES}
+    there = {k: b for k, b in MEASURES.items() if all(k in p['with'] for p in pairs.values())}
+    d = {k: [p['with'][k] - p['alone'][k] for p in pairs.values()] for k in there}
     ps = {k: sign_flip(v) for k, v in d.items()}
     fair = holm(ps)
-    for k, better in MEASURES.items():
+    for k, better in there.items():
         mean = lambda side: sum(p[side][k] for p in pairs.values()) / len(pairs)
         low, high = interval(d[k])
         wins, losses = sum(x * better > 0 for x in d[k]), sum(x * better < 0 for x in d[k])

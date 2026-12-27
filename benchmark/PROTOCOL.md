@@ -112,3 +112,26 @@ Known limits, fixed here: one target template, one model, ten papers, and the ju
 **Freeze.** 2026-12-27T02:04:20Z: code frozen (fingerprint 74a2e865066b2630) after one trial run on the development paper 2403.01342. None of the ten papers had been opened by an agent or by the new code.
 
 **Result of round 3.** Look: no difference shown. Tokens without the start and minutes: no difference shown. Priced tokens: Claude alone better. No other round follows for this version. After scoring, two faults seen in the runs were repaired: level columns could hide a waiting table, and the paper's own form of citation marks was kept. A code review then led to repairs for rare input (code listings, `\iffalse` with `\else`, `.bib` files outside the paper's folder, a stricter guard for `.bib` files).
+
+---
+
+# Round 4: who finds hidden changes?
+
+Written after round 3 was published, before any change was hidden in the papers below. It answers one question that rounds 1 to 3 left open: is PaperMorph's check better than what Claude does alone when someone asks "is the text still the same?"
+
+**Papers.** The ten papers of round 3. The new version is always the finished result of **Claude alone**, never PaperMorph's own, because PaperMorph's result has already passed its own check. Known and accepted: both sides' results of these papers have been through PaperMorph's check once, for the scores of round 3.
+
+**Hidden changes.** `tools/hide.py`, seed `round4`. Twelve kinds; five of them (table digit, opposite word, cross-reference, plural, year of a reference) were not in the older test. For each paper a random number from 4 to 8, each of another kind, at random places of the printed text or the .bib. Both sides get byte-identical files. Built PDFs and `.bbl` files are taken out, since they still hold the right text. All files get the same date.
+
+**Runs.** One fresh agent for each paper and side, same model, the prompt in `PROMPT-find.md`; the last sentence differs. No help, no second try, no other agents. The number of changes is not told. Both sides start together, five papers at a time. A run in which the agent reads the list of hidden changes or the untouched result is void and reported as such.
+
+**Score.** By script (`tools/find_score.py`). A change is found when an entry names its place and shows the changed words. Entries that the script cannot match are read by hand, for both sides by the same measure: a hidden change that was described in another way counts as found; any other entry is a false alarm, unless it names a true difference that was in the result before.
+
+**Measures.** (1) share of the hidden changes found, for each paper; (2) false alarms; (3) tokens without the start; (4) priced tokens; (5) minutes. Paired by paper, with the same statistics as in rounds 2 and 3 (bootstrap interval, exact sign-flip test, Holm for five tests). p < 0.05 is called a difference, anything else "no difference shown".
+
+**Published whatever it says.** No further round follows for this version.
+**Limits, known before:** the changes are ours; nearly all changes can be seen by comparing the two LaTeX files, which is easier than comparing Word with LaTeX; one model.
+
+**Freeze.** 2026-12-27T14:46:17Z: rules, code and hidden changes frozen (code 221842e888653555, inputs ef3144c439e98594) after one trial pair on the development paper 2403.01503, in which both sides found 8 of 8.
+
+**Result of round 4.** Both sides found 59 of 59 with no false alarm. No difference shown in tokens, priced tokens or minutes. All 20 runs are valid: same model, inputs unchanged, and no agent opened the list of hidden changes or the folder of another run. No entry had to be judged by hand.

@@ -120,6 +120,15 @@ Final answer, short and in plain words:
 - if the Critic was asked: its report in two or three lines; and possible mistakes seen in the text, listed and **not** changed;
 - what could not be checked here.
 
+## Only checking a paper that is already converted
+
+The user has the original and a finished version and asks what differs. Convert nothing; the original stays as it is.
+```bash
+python SKILL/scripts/check_text.py ORIGINAL RESULT/main.tex --with-refs --max 999
+python SKILL/scripts/check_parts.py ORIGINAL RESULT/main.tex
+```
+Judge every line they print: a real change of the content, or only the new form (author block, reference style, broken formulas). Open the two files only at those places, never the whole papers. For a line about a formula, a table or a list of citations, find the exact sign, cell or key. Then report each real change with file, line, old and new; name what the scripts could not read (`NOT CHECKED`).
+
 ## Other files
 
 - [references/platforms.md](references/platforms.md) - how to start agents and look at images in Claude Code, Codex and others. Read it if you are unsure how your tool does this.
