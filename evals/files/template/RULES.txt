@@ -1,0 +1,6 @@
+Harbour Conference (invented): rules for authors
+1. Use harbour.cls and do not change it.
+2. Captions stand above tables and below figures.
+3. Give at most five keywords.
+4. Titles have no subtitle.
+5. Number the references in the order of citation.

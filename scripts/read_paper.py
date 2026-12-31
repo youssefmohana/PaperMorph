@@ -7,7 +7,6 @@ from collections import Counter
 from pathlib import Path
 
 from common import plain, save_json
-from docx_read import read_docx
 from tex_read import read_tex
 
 
@@ -45,7 +44,11 @@ def main():
         raise SystemExit(f'cannot read {kind}: give a .docx or the main .tex file')
     if Path(a.out).exists() or media.is_dir() and any(media.iterdir()):
         raise SystemExit(f'{a.out} or {media} exists already; choose a new folder, so that no corrections are lost')
-    doc = read_tex(path, a.root) if kind == '.tex' else {**read_docx(path, media), 'media': str(media)}
+    if kind == '.tex':
+        doc = read_tex(path, a.root)
+    else:
+        from docx_read import read_docx  # needs lxml, a .tex paper does not
+        doc = {**read_docx(path, media), 'media': str(media)}
     save_json(a.out, doc)
     summary(doc)
 

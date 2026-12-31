@@ -1,6 +1,9 @@
 """Convert equations between Word (OMML) and LaTeX. Anything not understood is listed in `unknown`, never dropped."""
 import re
-from lxml import etree
+try:
+    from lxml import etree
+except ImportError:  # only Word files need it: LaTeX to LaTeX runs with plain Python
+    etree = None
 from common import M, W, XML_SPACE
 
 GREEK = dict(zip(

@@ -1,6 +1,6 @@
 ---
 name: papermorph
-description: Put a finished paper, thesis chapter or report into a journal, conference or publisher template without changing the author's words. Takes a template (web link, Overleaf or author-kit page, .zip, .cls, .docx/.dotx, or just a sample PDF) plus the paper (Word or LaTeX) and delivers it as LaTeX or Word - Word to LaTeX, LaTeX to Word, Word to Word, LaTeX to LaTeX - using parallel agents and a council of independent reviewer agents that check text, template rules, page look, maths, tables and references until all pass; on request also reports which sections are written well, checks references online and finds related papers. Use this skill whenever the user wants to format, reformat, convert, move or "make" a paper into a template or journal/conference style (IEEE, ACM, Springer, Elsevier and so on), says "papermorph", "word to latex", "latex to word", "docx to tex", "tex to docx", "format my paper for this journal", or gives a template link or PDF together with a manuscript, even if they do not name the skill.
+description: Put a finished paper or a whole master or PhD thesis into a journal, conference, publisher or university template without changing the author's words. Takes a template (link, Overleaf or author-kit page, .zip, .cls, .docx/.dotx, or a sample PDF) plus the text (Word or LaTeX) and delivers LaTeX or Word with a PDF. Parallel agents and a council of reviewers check text, template rules, page look, maths, tables and references until all pass. For a thesis it joins chapters or papers into one book and highlights the sections that need an update. On request it reports which sections are written well, checks references online and finds related papers. Use this skill whenever the user wants to format, convert, move or "make" a paper or thesis into a template or style (IEEE, ACM, Springer, Elsevier, a university), says "papermorph", "word to latex", "latex to word", "docx to tex", "format my paper for this journal", "make my thesis", or gives a template together with a manuscript, even if they do not name the skill.
 ---
 
 # PaperMorph
@@ -37,6 +37,14 @@ Settle these from what the user gave; ask one short question only if you truly c
 
 You lead the job, so you also wear this hat ([brief](agents/token-manager.md)). In short: **do not read the body of the paper** (scripts move and compare it; open only lines a report names), read a guide only when its step starts, write no converter of your own, collect all repairs of a round into one edit and check once, look only at pages that changed. It never saves on the lock, the comparison of every word, the guard, a look at every page, or the Seal.
 
+## A whole thesis
+
+One Word file with the whole thesis, or one file for each chapter, plus the template of the university: follow [references/thesis.md](references/thesis.md) instead of stages 1 to 3. `thesis.py start` and `thesis.py round` split or join the chapters, compare every word, build one book, and write marked copies that show the author which sections need an update. The clean result carries no marks, and nobody writes the missing text.
+
+## Harness² mode
+
+Only when the user asks for it ("harness2", "papermorph-h2") or wants to know whether the skill helps: follow [references/harness.md](references/harness.md). It tries one change of the way of working on the same paper, and `harness.py` accepts or rejects it by the reports. It never touches the words, the guard, the checks or the Seal.
+
 ## The work, stage by stage
 
 This skill asks you to use agents: launch the ones named below, in parallel where it says so. If no agent tool is available, do each role yourself, one after another, with a fresh look each time, from the task files.
@@ -48,15 +56,23 @@ This skill asks you to use agents: launch the ones named below, in parallel wher
 ```bash
 python SKILL/scripts/morph.py short PAPER.tex TEMPLATE_FOLDER -o WORK --result RESULT --class IEEEtran --options conference
 ```
-Run it **before** you open the paper: it prints the author block and every line that needs you. Its answer is one screen. Do what it asks, nothing more:
-1. Write the author block into `RESULT/main.tex` from the source it prints: every name, mark, address and note, in the commands of the class. Things the class has no place for (ACM's CCS concepts) are left out of the pages and named in the final answer.
-2. Repair the lines `BY HAND`. Open only those lines, and do not print `main.tex`. `is not known` or a line about typed names needs only a look.
+Run it **before** you open the paper: it prints the author block and every line that needs you. Its answer is one screen. Do what it asks, nothing more. **Do not edit `RESULT` yourself**: write the two files below and give them to one command.
+1. Write the author block into `WORK/author.tex` from the source it prints: every name, mark, address and note, in the commands of the class. Things the class has no place for (ACM's CCS concepts) are left out of the pages and named in the final answer.
+2. Write the repairs of the lines `BY HAND` into `WORK/edits.txt`: `@@ main.tex`, then `<<<`, the old lines, `===`, the new lines, `>>>` for each. Open only those lines, and do not print `main.tex`. `is not known` or a line about typed names needs only a look.
+   Two agents take the hard cases, when the answer ends with `CALL`; send both at once, before the round:
+   - **Style Medic** ([agents/style-medic.md](agents/style-medic.md)): commands of an unusual old style. It writes definitions; `style_fix.py` refuses each one that prints a new word, loses a word, or does not make the build better.
+   - **Reference Builder** ([agents/reference-builder.md](agents/reference-builder.md)): a typed list without `.bib`. First run `python SKILL/scripts/refs_rebuild.py open RESULT/main.tex -o WORK`. It takes the references apart; the script refuses each one that differs from the author's line. For more than 60 open references share the keys between agents. The author may also keep the typed list: then it stays as it was printed.
 3. It has already set figure and table sizes, floats near their mention, headings, theorem style, capitals of names in the reference titles, and level columns on the last page. On the sheets look for what it cannot see: letters in a figure or table too small to read, a float far from its text, a page half empty.
 4. Write `WORK/rules.md` in a few lines: class, options, columns, caption places, reference style, and what the template or the user demands.
+5. Then one command does the whole round: author block, edits behind the guard, build, comparison, and the task files of the reviewers to call, printed at once. When nothing differs and the build is clean, it also puts the PDF into the folder; the user gets it after stages 4 and 5.
+```bash
+python SKILL/scripts/morph.py round WORK RESULT/main.tex --author WORK/author.tex --edits WORK/edits.txt     # add --allow WORK/allow.txt when there is one
+```
+Then go on with stage 4. For a second round give only a new edits file.
 
 **Everything else** (Word on one side, a template link or PDF, a class nobody knows, or `short` said STOPPED): follow [references/long-way.md](references/long-way.md).
 
-### Stage 3 - Checks by script
+### Stage 3 - Checks by script (`round` has run them already)
 
 ```bash
 python SKILL/scripts/morph.py check WORK RESULT/main.tex --allow WORK/allow.txt     # leave out --allow while there is no such file

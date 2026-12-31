@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <b>Put your finished paper into a journal or conference template.<br>No word is added, removed or rewritten, and scripts compare every word to check it.<br>PaperMorph never writes text for your paper: no AI sentences, no "improved" wording.</b>
+  <b>Put your finished paper or thesis into the template of a journal, conference or university.<br>No word is added, removed or rewritten, and scripts compare every word to check it.<br>PaperMorph never writes text for your paper: no AI sentences, no "improved" wording.</b>
 </p>
 
 ## Quick start
@@ -47,6 +47,12 @@ python PaperMorph/install.py
 $papermorph Put my paper main.tex in the Word style of template.pdf     (Codex)
 ```
 
+A master or PhD thesis works the same way, from one Word file or from single chapters:
+
+```text
+/papermorph Put my thesis.docx in the template of my university: template.zip. Show me what needs an update.
+```
+
 **3. Get** the finished paper, its PDF, and a list of what was checked.
 
 > **Claude Desktop:** the installer makes `papermorph.zip`. [Upload it once](#claude-desktop).
@@ -70,6 +76,14 @@ $papermorph Put my paper main.tex in the Word style of template.pdf     (Codex)
   <tr>
     <td valign="top">Equations wider than the column are broken in LaTeX results, and crowded tables get smaller type.</td>
     <td valign="top">Overlaps are measured in the PDF. Then separate agents judge layout, format, tables and open lines.</td>
+  </tr>
+  <tr>
+    <td><img src="assets/feature-thesis.svg" alt="A whole thesis: Word file and university template in, one book out, and a marked copy that shows the sections to update" width="100%"></td>
+    <td><img src="assets/feature-repair.svg" alt="Hard papers get two agents: the Reference Builder and the Style Medic propose, a script proves every word" width="100%"></td>
+  </tr>
+  <tr>
+    <td valign="top">Joins chapters or papers into one book, or converts one Word file. A second copy highlights open places, empty sections and missing figures. Nobody writes them for you.<br><b>Say:</b> <i>"Make my thesis and show what needs an update."</i></td>
+    <td valign="top">For a paper without a <code>.bib</code>, or with commands from an unusual style. An agent proposes the repair, and a script refuses it if one word differs.</td>
   </tr>
   <tr>
     <td><img src="assets/feature-references.svg" alt="References checked: wrong ones are marked, related papers go into a separate file" width="100%"></td>
@@ -96,7 +110,7 @@ $papermorph Put my paper main.tex in the Word style of template.pdf     (Codex)
 
 \* Without the 59,000 that every agent holds before it starts. In the round before, PaperMorph used 15 % fewer tokens, but its pages looked worse (6.7 against 7.7). We repaired the faults and tested again on new papers. Then we hid 59 small changes in these ten papers and let both sides search: both found all 59. [All rounds, papers and statistics](benchmark/README.md).
 
-**Pros and cons**
+**Pros and cons** (the scores are from this test; the two rows marked **new** are later repairs, which we have not compared with Claude alone yet)
 
 | | With PaperMorph | Claude alone |
 |---|---|---|
@@ -104,11 +118,12 @@ $papermorph Put my paper main.tex in the Word style of template.pdf     (Codex)
 | The check itself | ✅ part of every run, with the same scripts, which you can run yourself | ➖ Claude makes a new one each time |
 | Agents that repair the layout | ✅ work behind a guard: only layout commands may change, or their work is put back | ➖ no guard |
 | Look of the pages | ➖ equal | ➖ equal |
-| Reference list without a `.bib` file | ❌ stays as it was printed | ✅ rebuilt it in the new style |
+| Reference list without a `.bib` file (**new**) | ✅ rebuilt in the new style, and a script proves every word; what it cannot prove stays as you typed it | ✅ rebuilt it in the new style, no proof |
 | References | ✅ checked online if you ask, suggestions in a separate file | ➖ you have to ask and check yourself |
 | Cost | ❌ 16 % more, weighted by price | ✅ cheaper |
 | Setup | ❌ install it, Python needed | ✅ nothing to install |
-| Unusual paper styles | ❌ the scripts can stumble; the check lists what to repair | ✅ flexible |
+| Unusual paper styles (**new**) | ➖ much better: LaTeX errors on 38 papers fell from 111 to 39 with scripts alone, and the Style Medic repairs more; some hand work can remain | ✅ flexible |
+| A whole thesis | ✅ one route: join, compare every chapter, mark what needs an update | ➖ possible, step by step; not compared |
 
 **Which one is best for you?**
 
@@ -116,7 +131,8 @@ $papermorph Put my paper main.tex in the Word style of template.pdf     (Codex)
 |---|---|
 | a quick draft, or the lowest price | **Claude alone** |
 | good-looking pages | either one |
-| a paper with only a `.bbl` or a typed reference list, in the style of the new journal | **Claude alone** |
+| a paper with only a `.bbl` or a typed reference list, in the style of the new journal | either one; **PaperMorph** if you want each word proved |
+| a thesis from several chapters or papers, with a check of every chapter | **PaperMorph** |
 | to find out whether a LaTeX paper was changed | either one |
 | the same check on every paper, without asking for it | **PaperMorph** |
 | agents that cannot change your words while they repair tables and figures | **PaperMorph** |
@@ -173,6 +189,11 @@ The reviewers run at the same time. After three rounds the skill stops and tells
 | **Scout** | reads the template and writes down its rules | once |
 | **Librarian** | settles parts of the paper that could not be read | only if there are some |
 | **Builder** | fits long papers to the template, part by part | long papers |
+| [**Reference Builder**](agents/reference-builder.md) | takes a typed reference list apart; a script refuses every entry with another word | only if there is no `.bib` and the script alone was not enough |
+| [**Style Medic**](agents/style-medic.md) | gives the commands of an unusual old style their meaning back; definitions only | only if some are unknown |
+| [**Thesis Builder**](agents/thesis-builder.md) | a role of the leading agent for a whole thesis | theses |
+| [**Chapter Workers**](agents/chapter-worker.md) | a swarm: one for each chapter with a layout fault, all at the same time; the guard checks their edits | theses |
+| [**Thesis Inspectors**](agents/thesis-inspector.md) | read chapters like an examiner and mark open questions with exact quotes; no wording | theses, only if you ask |
 | [**Layout Fixer**](agents/layout-fixer.md) | repairs wide tables, floats and title blocks; if anything but the layout changes, its work is put back | only if something does not fit |
 | **Eagle Eye** | layout: overlaps, wide text, pictures, empty areas | every round |
 | **Gatekeeper** | format: checks the template rules one by one | if there is something new |
@@ -244,6 +265,38 @@ An uploaded skill runs in Claude's own workspace, where LaTeX or Word may be mis
 
 </details>
 
+### Master or PhD thesis
+
+<details>
+<summary><b>Show the steps</b></summary>
+<br>
+
+1. Give your thesis (one Word file, or a Word or LaTeX file for each chapter) and the template of your university (LaTeX folder, `.docx` or `.dotx`). A PDF of the thesis is not enough.
+2. PaperMorph puts it into the template and compares every word with your files. Pages that only you can write, such as a declaration, stay marked.
+3. Open `review/updates.md` and the marked copies of your Word file and PDF. Pink or red: open or missing. Yellow: an examiner will ask. Blue: look once.
+4. Update your own file, then ask again. The clean thesis carries no marks.
+
+The marks are hints from rules, for example "Figure 7 is mentioned, but there is no such figure". They can be wrong, and they do not say that the content is good. Tested with two books made from eight published papers and with an invented Word thesis; not yet with the template of a real university.
+
+</details>
+
+### Harness² mode: a way of working that improves itself
+
+<details>
+<summary><b>Show the steps</b></summary>
+<br>
+
+Say: *"Use PaperMorph in harness2 mode."* It follows the idea of the paper [Harness²](https://arxiv.org/abs/2610.14224): the model stays, the way of working changes.
+
+1. PaperMorph proposes one change of its own work, for example "all repairs in one edit".
+2. It does the same paper again with that change. This costs about one more run, so it asks you first.
+3. A script compares both reports and says `ACCEPT`, `REJECT` or `NEEDS_MORE_DATA`. A lost check or a new fault is always a `REJECT`, however cheap the run was.
+4. The lesson is kept in a small file on your computer for the next paper: numbers only, no title and no text.
+
+The words, the guard and the checks can never be part of an experiment. To measure the skill against Claude alone from outside, [`evals/`](evals) holds cases and invented files for NVIDIA's [SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator). **We have not run it yet**: it needs Docker and a paid model key. So there is no Skill Lift number here.
+
+</details>
+
 The animations are drawings of the steps, not recordings. The buttons in your version may look different.
 
 ## For developers
@@ -255,6 +308,12 @@ The animations are drawings of the steps, not recordings. The buttons in your ve
 ```bash
 python scripts/morph.py short main.tex ieee-kit -o work --result result --class IEEEtran   # LaTeX to LaTeX in one step
 python scripts/morph.py start my.docx template.pdf -o work   # lock and read the paper, read the template
+python scripts/morph.py round work result/main.tex --author author.tex --edits edits.txt   # one whole round, behind the guard
+python scripts/thesis.py start thesis.docx -o work --result book --template uni-kit      # a whole thesis, then: thesis.py round work
+python scripts/thesis_review.py thesis.docx -o review         # only the marks: what needs an update
+python scripts/refs_rebuild.py open result/main.tex -o work   # a typed reference list, for the Reference Builder
+python scripts/style_fix.py look result/main.tex --paper main.tex   # unknown commands of an old style
+python scripts/harness.py compare work work-2 --proposal "one edit for all repairs"   # did a new way of working help?
 python scripts/fit_equations.py result/main.tex              # break equations that are too wide
 python scripts/morph.py check work result/main.tex           # build the pages, compare every word, write a report
                                                              # and a task file for each reviewer
@@ -287,7 +346,8 @@ All test papers are invented. Please never add a real manuscript.
 |---|---|
 | [`SKILL.md`](SKILL.md) | the instructions Claude and Codex follow |
 | [`scripts/`](scripts) | reading, converting, checking |
-| [`agents/`](agents) | briefs of the Token Manager, the Seal, the Layout Fixer, the Critic and the Reference Finder |
+| [`evals/`](evals) | cases for SkillEvaluator, with and without the skill |
+| [`agents/`](agents) | one brief for each agent named above |
 | [`references/`](references) | detailed guides, and the [council of reviewers](references/council.md) |
 | [`engine/`](engine) | the second witness in Rust |
 | [`tests/`](tests) | tests with invented papers |
@@ -300,6 +360,7 @@ All test papers are invented. Please never add a real manuscript.
 
 - Tested on Windows with Word and MiKTeX. Not yet tested: converting papers in Codex, with LibreOffice, on macOS or on Linux.
 - LaTeX papers with an unusual style can come out of the converter with faults. The check lists most of them, also under `NOT CHECKED`. Nothing is finished before that list is empty or explained.
+- A reference in the wrong field (a journal as title) passes the word check. Look once over a rebuilt list.
 - The IEEE reference style prints no arXiv numbers. If an entry has only that, the link is missing in the list.
 - Wide equations are broken in LaTeX results only, not in Word files.
 - **Always read the final PDF before you submit it.**

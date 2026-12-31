@@ -205,6 +205,7 @@ def write_display(display, rows):
     if env == 'align':
         return '\\begin{align%s}\n    %s\n\\end{align%s}' % (star, body, star)
     tail = '\n  ' + display['tail'] if display['tail'] else ''
+    body = re.sub(r'\\\\\s*(?=\})', '', body)  # \sum_{a\\}: nothing in an equation, but an error inside aligned
     return '\\begin{equation%s}\n  \\begin{aligned}\n    %s\n  \\end{aligned}%s\n\\end{equation%s}' % (star, body, tail, star)
 
 

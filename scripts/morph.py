@@ -1,12 +1,15 @@
-"""PaperMorph in two commands. They run the smaller scripts in the right order.
+"""PaperMorph in a few commands. They run the smaller scripts in the right order.
 
 usage: python morph.py start PAPER TEMPLATE -o WORK [--root FOLDER]
        python morph.py short PAPER.tex TEMPLATE_FOLDER -o WORK --result RESULT [--class NAME] [--options conference]
        python morph.py deliver WORK RESULT
+       python morph.py round WORK RESULT [--author FILE] [--edits FILE] [--allow FILE]
        python morph.py check WORK RESULT [--allow FILE] [--superscript-cites] [--engine xelatex]
 
 start: locks the paper (WORK/lock.json), reads it (WORK/paper.json) and reads the template (WORK/template/report.md).
 short: LaTeX to LaTeX. Locks the paper, puts its unchanged body into the new frame (frame.py) and prints only what is left to do.
+round: one whole round in one step: writes the author block, applies the layout edits behind the guard (edits.py), checks, prints the
+       task files of the reviewers to call, and delivers when nothing differs.
 deliver: puts the PDF and .bbl of the last check beside the main file; refuses when a file was changed after that check.
 check: builds the pages in a new folder WORK/pages-N, compares every word and part with the locked paper and writes
        WORK/check-N.md, then a small task file for each reviewer in WORK/packets-N. Exit code 0: nothing differs apart from the lines accepted in --allow.
@@ -22,9 +25,11 @@ from pathlib import Path
 
 import audit
 import common  # noqa: F401  (sets the console to UTF-8: a report may hold any sign)
+import edits
 import packets
 
 HERE = Path(__file__).resolve().parent
+TASK_LETTERS = 6000  # of one task file on the screen
 
 
 def command(script, *args):
@@ -83,7 +88,7 @@ def short(args):
         print('\nSTOPPED' + (f': the paper could not be read:\n{read[-800:]}' if failed else '') + '\nTake the long way: morph.py start')
         return 1
     (work / 'job.json').write_text(json.dumps({'paper': str(paper), 'root': args.root}, ensure_ascii=False), encoding='utf-8')
-    print(f'\nNEXT: write the author block, then  morph.py check {args.out} {Path(args.result) / "main.tex"}')
+    print(f'\nNEXT: write the author block, then  morph.py round {args.out} {Path(args.result) / "main.tex"} --author FILE')
     return 0
 
 
@@ -119,6 +124,34 @@ def deliver(args):
             shutil.copy(build / f'{result.stem}{ending}', result.parent)
     print(f'DELIVERED {result.parent}: ' + ', '.join(sorted(p.relative_to(result.parent).as_posix() for p in result.parent.rglob('*') if p.is_file())))
     return 0
+
+
+def task_texts(say):
+    """The task files marked CALL, printed: no further step is needed to open them."""
+    for line in say:
+        if ': CALL |' in line and (path := Path(line.split(' | ')[1])).is_file():
+            text = path.read_text(encoding='utf-8')
+            yield f'\n=== {path.name}\n{text[:TASK_LETTERS].rstrip()}' + (f'\n... the rest stands in {path}' if len(text) > TASK_LETTERS else '')
+
+
+def whole_round(args):
+    """Everything between two looks at the pages, so that the lead agent needs one step for it."""
+    work, result = Path(args.work), Path(args.result).resolve()
+    if args.author:
+        edits.write_authors(result, common.read_text(args.author))
+    if args.edits and edits.guarded(work, result, edits.parse(common.read_text(args.edits))):
+        print('\nSTOPPED before the check: write the edits again without the refused change')
+        return 1
+    args.show = True
+    differs = check(args)
+    n = max(int(p.stem[6:]) for p in work.glob('check-*.md') if p.stem[6:].isdigit())
+    faulty = 'LaTeX log: HAS PROBLEMS' in (work / f'check-{n}.md').read_text(encoding='utf-8')
+    if faulty:
+        print('\nNOT DELIVERED: LaTeX reports problems, see PAGES')
+    elif not differs:
+        print()
+        deliver(args)
+    return int(bool(differs or faulty))
 
 
 def built_aux(process, lines):
@@ -162,7 +195,8 @@ def check(args):
     report = work / f'check-{n}.md'
     report.write_text(f'# Check {n}: {verdict}\n\nPaper: {job["paper"]}\nResult: {result}\n\n## Pages\n\n```\n{log}\n```\n\n## Text and parts\n\n```\n{compared}\n```\n', encoding='utf-8')
     if not built:
-        print('\n=== REVIEWERS', *task_files(work, n, result, log, report, measuring), sep='\n')
+        say = task_files(work, n, result, log, report, measuring)
+        print('\n=== REVIEWERS', *say, *(task_texts(say) if getattr(args, 'show', False) else []), sep='\n')
     print(*changed_pages(work, n), sep='\n')
     print('The sheets are for the layout. The words are compared above: do not read them, or the source, once more')
     print(f'\n{verdict}. Report: {report}. Pages to look at: {pages}')
@@ -189,14 +223,17 @@ def main():
     d = sub.add_parser('deliver')
     d.add_argument('work')
     d.add_argument('result')
-    b = sub.add_parser('check')
-    b.add_argument('work')
-    b.add_argument('result')
-    b.add_argument('--allow')
-    b.add_argument('--superscript-cites', action='store_true')
-    b.add_argument('--engine', choices=['pdflatex', 'xelatex', 'lualatex'])
+    w, b = sub.add_parser('round'), sub.add_parser('check')
+    w.add_argument('--author')
+    w.add_argument('--edits')
+    for one in (w, b):
+        one.add_argument('work')
+        one.add_argument('result')
+        one.add_argument('--allow')
+        one.add_argument('--superscript-cites', action='store_true')
+        one.add_argument('--engine', choices=['pdflatex', 'xelatex', 'lualatex'])
     args = ap.parse_args()
-    sys.exit({'start': start, 'short': short, 'deliver': deliver, 'check': check}[args.command](args))
+    sys.exit({'start': start, 'short': short, 'deliver': deliver, 'round': whole_round, 'check': check}[args.command](args))
 
 
 if __name__ == '__main__':

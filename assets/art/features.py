@@ -106,6 +106,38 @@ def tokens():
     s.save()
 
 
+def thesis():
+    s = scene('thesis', 10, 'A whole thesis', 'Word file and university template in, book out', 'a thesis gets the template of the university, and a marked copy shows the sections that need an update')
+    lines = lambda c, w=74: ''.join(bar(14, 26 + 17 * k, w - 14 * (k % 3 == 2), c, 7) for k in range(6))
+    s.add(sheet(34, 112, 104, 140, lines(AMBER)), text(86, 280, 'thesis.docx', 17, SOFT, 600, 'middle'))
+    s.add(rect(184, 140, 84, 84, 'url(#g)', 20), sheet(206, 156, 40, 52, ''.join(bar(8, 14 + 9 * k, 24, PURPLE, 4) for k in range(4))), text(226, 280, 'template', 17, SOFT, 600, 'middle'))
+    s.add(line('M144 182H178', FAINT, 3), line('M274 182H302', FAINT, 3))
+    for x, name, colour in ((310, 'the book', GREEN), (426, 'your review copy', GREEN)):
+        s.add(s.show(sheet(x, 112, 104, 140, lines(colour)) + text(x + 52, 280, name, 17 if x < 400 else 16, SOFT, 600, 'middle'), 1.4 if x < 400 else 2.6))
+    for k, (colour, w) in enumerate((('#ff9696', 74), ('#ffe15a', 74), ('#96d7ff', 60))):
+        s.add(s.show(f'<g opacity=".7">{rect(436, 133 + 34 * k, w + 8, 15, colour, 3)}</g>', 3.6 + .7 * k, dy=0))
+    x = 30
+    for name, colour, w in (('missing', '#ff9696', 128), ('will be asked', '#ffe15a', 176), ('look once', '#96d7ff', 142)):
+        s.add(rect(x, 312, w, 38, 'white', 19, FAINT), f'<circle cx="{x + 21}" cy="331" r="8" fill="{colour}"/>', text(x + 37, 337, name, 17, INK, 600))
+        x += w + 12
+    s.add(text(280, 380, 'marks only: the words stay yours', 17, GREEN, 700, 'middle'))
+    s.save()
+
+
+def repair():
+    s = scene('repair', 10, 'Hard papers get two agents', 'Every proposal has to pass a script', 'an agent proposes a repair, a script proves it word by word, and refuses it when a word differs')
+    for k, (name, job, sample) in enumerate((('Reference Builder', 'a typed reference list', 'Roe, Sea J. 3, 7 (2015)'), ('Style Medic', 'commands of an old style', r'\floatconts is unknown'))):
+        y = 98 + 104 * k
+        s.add(rect(30, y, 214, 86, AGENT[0], 14, AGENT[1]), text(46, y + 28, name, 19, INK, 700), text(46, y + 50, job, 15, SOFT), text(46, y + 72, sample, 14, PURPLE, 600))
+        s.add(line(f'M250 {y + 43}H296', FAINT, 3), line(f'M426 {y + 43}H462', FAINT, 3))
+        s.add(s.pulse(s.move(sheet(252, y + 24, 30, 38, ''.join(bar(6, 10 + 7 * n, 18, PURPLE, 3.5) for n in range(3))), (.8 + k, 0, 0), (1.8 + k, 60, 0)), .7 + k, 2 + k))
+        s.add(s.show(sheet(470, y + 12, 50, 62, ''.join(bar(9, 16 + 11 * n, 31, GREEN, 5) for n in range(4))) + tick(520, y + 14, 13), 6.4 + .5 * k, dy=0))
+    s.add(rect(304, 98, 118, 190, SCRIPT[0], 16, SCRIPT[1]), text(363, 180, 'same', 20, INK, 700, 'middle'), text(363, 206, 'words?', 20, INK, 700, 'middle'))
+    s.add(s.pulse(frame(304, 98, 118, 190, RED, 16, 4) + cross(422, 98, 15), 3, 4.8), s.pulse(frame(304, 98, 118, 190, GREEN, 16, 4), 5.6, 9))
+    s.add(s.pulse(text(280, 348, 'one word differs: refused, nothing changed', 18, RED, 700, 'middle'), 3, 4.9), s.show(pill(110, 324, 340, 'all words found: taken', SCRIPT), 5.8, dy=0))
+    s.save()
+
+
 if __name__ == '__main__':
-    for draw in (words, template, equation, look, references, tokens):
+    for draw in (words, template, equation, look, references, tokens, thesis, repair):
         draw()

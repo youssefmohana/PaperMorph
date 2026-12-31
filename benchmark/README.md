@@ -11,6 +11,29 @@ People ask: *what does PaperMorph add over simply asking Claude to do it?* This 
 | 3, the last conversion | 10 new ones | 7.3 / 7.3 | same tokens, 16 % higher price with PaperMorph | look even, Claude alone cheaper |
 | 4, hidden changes | the 10 of round 3 | – | no difference shown | **a tie: both found 59 of 59** |
 
+## After round 4: two weak points repaired
+
+Rounds 3 and 4 showed two things that Claude alone did better: lists of references without a `.bib`, and unusual styles. This is a measurement of the repairs, **not** a new comparison with Claude alone, and the papers were used to find the faults, so new papers will do worse. Of the 40 papers, 38 finished in both versions inside the time limit; one failed on time before (2403.01443), another one now (2403.01599).
+
+| Measure | Before | Now |
+|---|---:|---:|
+| LaTeX errors on 38 papers moved to the IEEE class, scripts alone | 111 | 39 |
+| Of these papers, built without an error | 23 | 31 |
+| Typed lists set in the new style by script alone, each word proved | 0 of 93 | 45 of 93 |
+
+Two agents take what is left; both were tried on papers that the scripts could not finish:
+
+| Agent | Paper | Result |
+|---|---|---|
+| Reference Builder | [2403.01720](https://arxiv.org/abs/2403.01720), [2403.01612](https://arxiv.org/abs/2403.01612) | 43 of 43 references in the new style, every word proved |
+| Style Medic | [2403.01892](https://arxiv.org/abs/2403.01892) | errors 27 → 0 |
+| Style Medic | [2403.01897](https://arxiv.org/abs/2403.01897) | errors 5 → 0; its second reference list still needs a hand |
+| Style Medic | [2403.01963](https://arxiv.org/abs/2403.01963) | errors 9 → 7; the rest came from one line of the body, repaired in a script afterwards |
+
+After this run two small faults were repaired. The run after them was cut off: on the 29 papers it finished, errors fell from 53 to 15 against the old version, and none got worse. The table keeps the last complete run.
+
+The Medic also found a fault of ours: a script had copied a definition that hides the acknowledgments. Such definitions are never copied now.
+
 ## Round 4: who finds hidden changes?
 
 PaperMorph's scripts had found 66 of 66 hidden changes (below), but nobody had tested whether Claude alone finds them too. So we hid 59 small changes in the ten finished papers of round 3, always in the result of Claude alone, and gave the same files to both sides. The agents were told that there may be changes, not how many. The [rules](PROTOCOL.md), the files and the hidden places were fixed before the first run. The [prompt](PROMPT-find.md) differs in its last sentence only.

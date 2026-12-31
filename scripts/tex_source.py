@@ -287,7 +287,7 @@ def without_definitions(s):
 
 def read_macros(s):
     macros = {}
-    for m in re.finditer(r'\\(?:re)?(?:newcommand|providecommand|DeclareRobustCommand)\*?\s*\{?\\([A-Za-z]+)\}?\s*(?:\[(\d)\])?(\[[^\]]*\])?\s*(?=\{)', s):
+    for m in re.finditer(r'\\(?:re)?(?:newcommand|providecommand|DeclareRobustCommand)\*?\s*(?:\{\s*)?\\([A-Za-z]+)\s*\}?\s*(?:\[(\d)\])?(\[[^\]]*\])?\s*(?=\{)', s):
         end = balanced(s, m.end())
         macros[m[1]] = (int(m[2] or 0), m[3][1:-1] if m[3] else None, s[m.end() + 1:end - 1])
     for m in re.finditer(r'\\def\s*\\([A-Za-z]+)\s*(?=\{)', s):
@@ -296,7 +296,7 @@ def read_macros(s):
         macros[m[2]] = (0, None, r'\operatorname%s{%s}' % (m[1], s[m.end() + 1:balanced(s, m.end()) - 1]))
     macros = {k: (n, d, '' if not n else '#1') if '@setfontsize' in body else (n, d, body) for k, (n, d, body) in macros.items()}  # a letter size of the author
     macros = {k: v for k, v in macros.items() if not re.search(r'\\%s(?![A-Za-z@])' % re.escape(k), v[2])}  # it wraps the command of the same name
-    return {k: v for k, v in macros.items() if k not in DROP0 and not k.startswith('the')}
+    return {k: v for k, v in macros.items() if k not in DROP0 and k not in ('section', 'subsection', 'subsubsection', 'paragraph', 'subparagraph') and not k.startswith('the')}
 
 
 def settle_choices(s):

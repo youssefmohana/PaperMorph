@@ -14,7 +14,6 @@ from pathlib import Path
 from statistics import median
 
 from common import load_json, plain, printed, to_roman
-from docx_read import read_docx
 from tex_read import read_tex
 
 AGENTS = {'layout.md': 'Eagle Eye', 'format.md': 'Gatekeeper', 'tables.md': 'Detail Hunter', 'text.md': 'Word Guardian'}
@@ -212,6 +211,7 @@ def text_facts(old, new, lines):
 def read_result(path):
     if path.suffix.lower() == '.tex':
         return read_tex(path)
+    from docx_read import read_docx  # needs lxml, a .tex result does not
     with tempfile.TemporaryDirectory() as tmp:
         return read_docx(path, Path(tmp) / 'media')
 

@@ -21,6 +21,7 @@ from frame_body import keep_listed, PAGE_BREAKS, fit_floats, names_of, numeric_c
 from frame_bib import CONTROL, CONTROL_FILE, control_entry, names_in, protect
 from frame_front import split_front
 from frame_look import CITE_MARKS, level_columns, FLOAT_ROOM, class_theorems, headings, plain_displays, ruled_tables, without_forced_breaks
+from frame_refs import FILE, restyle
 from frame_place import late, marked, pull
 from frame_rules import OTHER, PACKAGE, PROFILES, packages, without_settings
 from frame_tables import BOX, boxes, next_step, tidy
@@ -33,6 +34,11 @@ FROM_OLD_STYLE = ('amsthm', 'amsfonts', 'booktabs', 'xcolor', 'color', 'hyperref
 SETS_THE_PAGE = re.compile(r'\\(?:@maketitle|maketitle|textwidth|topmargin|oddsidemargin|ps@\w+)')
 ENVIRONMENTS = {**{n: ('\\section*{Acknowledgments}', '') for n in ('acknowledgments', 'acknowledgements', 'acks', 'ack', 'acknowledgment', 'acknowledgement')}, 'widetext': ('', ''), 'keywords': ('', ''), 'ruledtabular': ('', ''), 'tabnote': ('\\par\\smallskip\\footnotesize ', '\\par')}
 JOURNALS = {'aj': 'AJ', 'apj': 'ApJ', 'apjl': 'ApJL', 'apjs': 'ApJS', 'aap': 'A\\&A', 'aapr': 'A\\&AR', 'aaps': 'A\\&AS', 'araa': 'ARA\\&A', 'mnras': 'MNRAS', 'pasp': 'PASP', 'pasj': 'PASJ', 'apss': 'Ap\\&SS', 'nat': 'Nature', 'prd': 'Phys.~Rev.~D', 'prl': 'Phys.~Rev.~Lett.', 'jcap': 'J. Cosmology Astropart. Phys.', 'ssr': 'Space~Sci.~Rev.'}  # the short names that AAS styles define
+PACKAGE_OF = {'theoremstyle': 'amsthm', 'captionof': 'capt-of', 'setstretch': 'setspace', 'textcolor': 'xcolor', 'color': 'xcolor', 'toprule': 'booktabs', 'multirow': 'multirow', 'mathbbm': 'bbm', 'bm': 'bm', 'xspace': 'xspace', 'href': 'hyperref', 'cref': 'cleveref', 'Cref': 'cleveref', 'includegraphics': 'graphicx', 'soul': 'soul', 'thanksmarkwidth': 'titling', 'predate': 'titling', 'postdate': 'titling'}
+LOOK_CALLS = ('sectionfont', 'subsectionfont', 'subsubsectionfont', 'paragraphfont', 'allsectionsfont', 'chapterfont')  # fonts of headings: the template sets them
+SHORT_FORMS = {'etal': 'et al.', 'eg': 'e.g.', 'ie': 'i.e.', 'etc': 'etc.', 'cf': 'cf.', 'vs': 'vs.', 'wrt': 'w.r.t.'}  # what the classes of CVPR, ECCV and others print for them
+NO_TEXT = ('iclrfinalcopy', 'neuripsfinalcopy', 'icmlfinalcopy', 'maketitleabstract', 'printAffiliationsAndNotice', 'aclfinalcopy', 'cvprfinalcopy')  # switches of the old venue
+THEOREMS = ('theorem', 'lemma', 'definition', 'corollary', 'proposition', 'remark', 'example', 'conjecture', 'claim', 'assumption')
 MARK, ROUNDS, MOVES = 'PMFLOAT', 6, 4
 MEASURE = r'\newsavebox\PMbox\newdimen\PMwd\newcommand\PMresize[3]{\sbox\PMbox{#3}\PMwd=#1\relax\typeout{PMSCALE<\the\PMwd><\the\wd\PMbox>}\resizebox{#1}{#2}{#3}}'
 
@@ -45,18 +51,53 @@ def old_style(source, folder):
     return venue, [p for p in files if p not in venue]
 
 
-def definition(name, files):
-    """The line of an old style file that defines \\name, so that its text is not lost."""
+def definition(name, files, hiding=False):
+    """The line of an old style file that defines \\name, so that its text is not lost. One that hides an argument is only given with `hiding`."""
     pattern = re.compile(r'\\(?:def\s*\\%s(?![A-Za-z@])\s*(?:#\d)*|(?:(?:re)?newcommand|providecommand|DeclareRobustCommand)\*?\s*\{?\s*\\%s(?![A-Za-z@])\s*\}?\s*(?:\[\d\])?\s*(?:\[[^\]]*\])?)\s*(?=\{)' % (name, name))
     for file in files:
         text = re.sub(r'(?<!\\)%.*', '', read_text(file))
-        if found := list(pattern.finditer(text)):
-            return f'\\makeatletter {text[found[-1].start():balanced(text, found[-1].end())]}\\makeatother % from {file.name}'
+        lines = [text[m.start():balanced(text, m.end())] for m in pattern.finditer(text)]
+        if whole := [x for x in lines if hiding or not swallows(x)]:
+            return f'\\makeatletter {re.sub(r"^.renewcommand", lambda m: chr(92) + "newcommand", whole[-1])}\\makeatother % from {file.name}'
     return None
 
 
-def probe(main):
-    """Build once in a copy. Returns ({float: (width asked for, natural width) of each box around a table}, {float: points too wide}, {line: points} outside of floats, undefined commands, undefined environments, other errors, missing files)."""
+def swallows(line):
+    """True for a definition that never prints one of its arguments (an old class hides the acknowledgments of an anonymous paper so)."""
+    if line.startswith('\\def'):
+        head, _, body = line.partition('{')
+        count = max(map(int, re.findall(r'#(\d)', head)), default=0)
+    else:
+        given = re.match(r'\\\w+\*?\s*(?:\{\s*\\[A-Za-z@]+\s*\}|\\[A-Za-z@]+)\s*(?:\[(\d)\])?', line)
+        count, body = int(given[1] or 0) if given else 0, line[given.end():] if given else line
+    return any(f'#{n}' not in body for n in range(1, count + 1))
+
+
+def environment_definition(name, files):
+    """The \\newenvironment of an old style file, as it stands there."""
+    pattern = re.compile(r'\\(?:re)?newenvironment\*?\s*\{%s\}\s*(?:\[\d\]\s*(?:\[[^\]]*\])?)?\s*(?=\{)' % re.escape(name))
+    for file in files:
+        text = re.sub(r'(?<!\\)%.*', '', read_text(file))
+        if found := list(pattern.finditer(text)):
+            first = balanced(text, found[-1].end())
+            second = re.compile(r'\s*').match(text, first).end()
+            inner = re.findall(r'\\begin\s*\{(\w+)\*?\}', text[found[-1].start():first])
+            if text[second:second + 1] == '{' and set(inner) <= {'center', 'quote', 'quotation', 'itemize', 'enumerate', 'description', 'list', 'trivlist', 'flushleft', 'flushright', 'minipage'}:  # others are again the old class's own
+                return f'\\makeatletter {text[found[-1].start():balanced(text, second)]}\\makeatother % from {file.name}'
+    return None
+
+
+def system_style(source):
+    """The old class, when it is one that LaTeX itself has installed."""
+    name = re.search(r'\\documentclass\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}', source)
+    if not name or not shutil.which('kpsewhich'):
+        return []
+    found = subprocess.run(['kpsewhich', name[1].strip() + '.cls'], capture_output=True, text=True).stdout.strip()
+    return [Path(found)] if found else []
+
+
+def build_log(main):
+    """What LaTeX says about the result, built once in a copy, with a mark at every float."""
     with tempfile.TemporaryDirectory() as tmp:
         copy = Path(tmp) / 'p'
         shutil.copytree(main.parent, copy)
@@ -67,7 +108,12 @@ def probe(main):
         (copy / main.name).write_text(text, encoding='utf-8')
         run(['pdflatex', '-interaction=nonstopmode', '-no-shell-escape', '-draftmode', main.name], copy)
         log_file = (copy / main.name).with_suffix('.log')
-        log = log_file.read_text(encoding='utf-8', errors='replace') if log_file.is_file() else '! LaTeX did not start'
+        return log_file.read_text(encoding='utf-8', errors='replace') if log_file.is_file() else '! LaTeX did not start'
+
+
+def probe(main, log=None):
+    """Read the log of a build. Returns ({float: (width asked for, natural width) of each box around a table}, {float: points too wide}, {line: points} outside of floats, undefined commands, undefined environments, other errors, missing files)."""
+    log = log or build_log(main)
     wide, lines, now, scales = {}, {}, None, {}
     for m in re.finditer(MARK + r'<(\w+)>|PMSCALE<([\d.]+)pt>\s*<([\d.]+)pt>|Overfull \\hbox \(([\d.]+)pt too wide\)[^\n]*?(?:lines? (\d+))?(?:--\d+)?\n', log):
         if m[1]:
@@ -78,7 +124,7 @@ def probe(main):
             wide[now] = max(wide.get(now, 0), float(m[4]))
         elif m[5] and float(m[4]) > 5:
             lines[int(m[5])] = float(m[4])
-    commands = list(dict.fromkeys(m[1] for m in re.finditer(r'^! Undefined control sequence\.(?:\n(?!l\.).*)*\nl\.\d+ .*?\\([A-Za-z@]+)\s*$', log, re.M)))
+    commands = list(dict.fromkeys(re.findall(r'^! Undefined control sequence\.\n[^\n]*?\\([A-Za-z@]+)[ \t]*$', log, re.M)))  # the first line of the place ends with it, also inside a macro
     environments = list(dict.fromkeys(re.findall(r'Environment (\w+\*?) undefined', log)))
     errors = list(dict.fromkeys(e[:140] for e in re.findall(r'^! (?!Undefined control|LaTeX Error: Environment|Emergency|==>).*', log, re.M)))
     return scales, wide, lines, commands, environments, errors, re.findall(r"File `([^']+)' not found", log)
@@ -102,11 +148,16 @@ def own_list(source, path, target):
     target.write_text(protect(text, names_in(source)), encoding='utf-8', newline='\n')
 
 
-def bibliography(source, path, top, profile, bst, result):
+def bibliography(source, path, top, profile, style, result, say):
     """The body with the reference list in the form of the template; the author's .bib files are copied unchanged."""
     source = with_compiled_list(source, path, top)
     if r'\begin{thebibliography}' in source:
-        return without_labels(source) if profile['cite'] == 'cite' else source
+        made = restyle(source, style)
+        if not made:
+            return without_labels(source) if profile['cite'] == 'cite' else source
+        source, bib, line = made
+        (result / f'{FILE}.bib').write_text(bib, encoding='utf-8', newline='\n')
+        say.append(line)
     copied = []
     for n in bib_names(source):
         file = bib_file(path.parent, n)
@@ -116,7 +167,7 @@ def bibliography(source, path, top, profile, bst, result):
             own_list(source, file, result / place)
             n = place.as_posix()
         copied.append(n.removesuffix('.bib'))
-    names = copied
+    names, bst = copied, style.stem
     if bst == 'IEEEtran':
         (result / f'{CONTROL_FILE}.bib').write_text(control_entry(compiled_list(path, top), old_bst(source, path.parent)), encoding='utf-8', newline='\n')
         names = [CONTROL_FILE, *names]
@@ -171,7 +222,13 @@ def assemble(args, path, template, result):
     one_column = not (re.search(r'twocolumn|sigconf|reprint|\bprl\b|conference', (old_class[1] or '') + ' '.join(p.name for p in venue)) or old_class[2] in ('IEEEtran', 'ieeeconf') or re.search(r'\\begin\s*\{(?:figure|table)\*\}|\\twocolumn', body))
     lists = sorted(p.stem for p in template.glob('*.bst'))
     bst = profile['bst'] if profile['bst'] in lists or not lists else lists[0]
-    body = bibliography(BIB_COMMAND.search(pre)[0] + body if BIB_COMMAND.search(pre) else body, path, top, profile, bst, result)
+    body = bibliography(BIB_COMMAND.search(pre)[0] + body if BIB_COMMAND.search(pre) else body, path, top, profile, template / f'{bst}.bst', result, say)
+    if (result / f'{FILE}.bib').is_file():  # LaTeX sees the commands of these entries only after BibTeX
+        entries = read_text(result / f'{FILE}.bib')
+        for c in dict.fromkeys(re.findall(r'\\([A-Za-z]{2,})', entries)):
+            line = definition(c, venue) or ('\\newcommand{\\doi}[1]{\\url{https://doi.org/#1}}' if c == 'doi' else None)
+            if line and not re.search(r'\\(?:new|provide)command\*?\s*\{?\\%s(?![A-Za-z])' % c, pre):
+                pre += '\n' + line
     names, textual = names_of(source, path, top), textual_cite(source, venue)
     pre = re.sub(r'\\let\s*\\cite\s*=?\s*\\cite[pt](?![A-Za-z])', '', pre)
     pre = without_settings(pre.replace(old_class[0], ''), dropped)
@@ -194,6 +251,10 @@ def assemble(args, path, template, result):
         body = headings(body)
         body = re.sub(r'\\appendix(?![A-Za-z])', r'\\appendices', body)
     front = profile['front']
+    if name == 'IEEEtran':  # Springer writes \and between keywords
+        parts['keywords'] = re.sub(r'\s*\\and(?![A-Za-z])\s*', ', ', parts['keywords'])
+    if name == 'IEEEtran':  # elsarticle writes \sep between keywords
+        parts['keywords'] = re.sub(r'\s*\\sep(?![A-Za-z])\s*', ', ', parts['keywords'])
     if not parts['keywords']:
         front = re.sub(r'\\begin\{(\w*keywords?)\}\nKEYWORDS\n\\end\{\1\}\n|\\keywords\{KEYWORDS\}\n|\\noindent.*KEYWORDS\n', '', front)
     if (result / f'{CONTROL_FILE}.bib').is_file():
@@ -271,6 +332,18 @@ def place(main):
     return moved
 
 
+def without_call(text, name):
+    """The text without \\name{..}{..}: a command that only set the running head of the old venue."""
+    m = re.search(r'\\%s(?![A-Za-z@])\s*' % re.escape(name), text)
+    if not m:
+        return text
+    end = m.end()
+    while (more := re.compile(r'\s*[{\[]').match(text, end)):
+        opening = more.end() - 1
+        end = balanced(text, opening) if text[opening] == '{' else text.index(']', opening) + 1
+    return text[:m.start()] + text[end:]
+
+
 def repair(main, venue, say, columns):
     """Build, take lost definitions from the old style, make wide floats fit; what cannot be done is named."""
     tried, old = set(), {}
@@ -278,14 +351,35 @@ def repair(main, venue, say, columns):
         scales, wide, _, commands, environments, errors, missing = probe(main)
         changed = False
         for c in commands:
-            line = definition(c, venue) if c not in tried else None
+            if c in tried:
+                continue
+            line = definition(c, venue) if c not in NO_TEXT else None
             tried.add(c)
+            head = read_text(main).split('%% END OF PREAMBLE')[0]
+            if c in LOOK_CALLS and f'\\{c}' in head:
+                main.write_text(without_call(read_text(main), c), encoding='utf-8', newline='\n')
+                changed = True
+                continue
+            if re.search(r'\\ps@|@(?:odd|even)(?:head|foot)|\\(?:pagestyle|markboth)', definition(c, venue, hiding=True) or '') and f'\\{c}' in head:
+                main.write_text(without_call(read_text(main), c), encoding='utf-8', newline='\n')
+                say.append(f'\\{c} set the running head of the old venue: dropped')
+                changed = True
+                continue
             if not line and c.startswith('if') and c not in ('if', 'ifx'):
                 line = f'\\newif\\{c} \\{c[2:]}true % a switch of the old class'
                 say.append(f'\\{c} was a switch of the old class: taken as true')
+            if not line and c in PACKAGE_OF and PACKAGE_OF[c] not in head:
+                line = f'\\usepackage{{{PACKAGE_OF[c]}}}'
+            if not line and c in SHORT_FORMS:
+                line = f'\\newcommand{{\\{c}}}{{\\emph{{{SHORT_FORMS[c]}}}\\@ifnextchar.{{\\@gobble}}{{}}}}'.join(('\\makeatletter ', '\\makeatother'))
+                say.append(f'\\{c} came from the old class: it prints "{SHORT_FORMS[c]}", compare it with the original page')
+            if not line and c == 'citep':
+                line = '\\providecommand{\\citep}{\\cite}'
+            if not line and c in NO_TEXT:
+                line = f'\\providecommand{{\\{c}}}{{}}'
             if not line and c in JOURNALS:
                 line = f'\\newcommand{{\\{c}}}{{{JOURNALS[c]}}}'
-            if line and line.startswith('\\newif'):  # the preamble itself may use it
+            if line and (line.startswith('\\newif') or re.search(r'\\%s(?![A-Za-z@])' % re.escape(c), head)):  # the preamble itself may use it
                 main.write_text(re.sub(r'(\\documentclass.*\n)', lambda m: m[1] + line + '\n', read_text(main), count=1), encoding='utf-8', newline='\n')
             elif line:
                 add_to_preamble(main, line)
@@ -296,9 +390,25 @@ def repair(main, venue, say, columns):
                 add_to_preamble(main, line)
                 changed = True
             tried.add(colour)
+        for c in re.findall(r'LaTeX Error: Command \\(\w+) undefined', ' '.join(errors)):  # the paper changes a command that only the old class had
+            if c not in tried:
+                main.write_text(re.sub(r'(\\documentclass.*\n)', lambda m: m[1] + f'\\providecommand{{\\{c}}}{{}}\n', read_text(main), count=1), encoding='utf-8', newline='\n')
+                changed = True
+            tried.add(c)
         for e in environments:
             if e not in tried and e in ENVIRONMENTS:
                 add_to_preamble(main, '\\newenvironment{%s}{%s}{%s}' % (e, *ENVIRONMENTS[e]))
+                changed = True
+            elif e not in tried and e in THEOREMS:
+                add_to_preamble(main, '\\newtheorem{%s}{%s}' % (e, e.capitalize()))
+                say.append(f'the old class defined the environment {e}: compare its numbers with the original')
+                changed = True
+            elif e not in tried and e == 'proof' and 'amsthm' not in read_text(main).split('%% END OF PREAMBLE')[0]:
+                add_to_preamble(main, '\\let\\proof\\relax\\let\\endproof\\relax\\usepackage{amsthm}')
+                changed = True
+            elif e not in tried and (line := environment_definition(e, venue)):
+                add_to_preamble(main, line)
+                say.append(f'the environment {e} came from the old style: look at it on the page')
                 changed = True
             tried.add(e)
         text = resized(read_text(main), scales, columns)
@@ -355,6 +465,10 @@ def main():
     print('preamble that stays (no need to read main.tex):\n' + re.sub(r'(?s)%% END OF PREAMBLE.*', '', read_text(target))[:1200])
     print('dropped with the old layout:', '; '.join(dict.fromkeys(dropped))[:900] or 'nothing')
     print('\nLEFT:', *(dict.fromkeys(say) if say else ['nothing: only the author block']), sep='\n- ')
+    if any('is not defined' in x or 'LaTeX says' in x for x in say):
+        print('CALL the Style Medic (agents/style-medic.md): the old style defined commands that the new class does not know')
+    if r'\begin{thebibliography}' in read_text(target):
+        print('CALL the Reference Builder (agents/reference-builder.md): the list of references is typed and still in its old form')
 
 
 if __name__ == '__main__':

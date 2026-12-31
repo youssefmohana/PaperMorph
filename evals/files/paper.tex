@@ -1,0 +1,36 @@
+% An invented paper: names, numbers and references do not exist.
+\documentclass{article}
+\usepackage{amsmath}
+\title{Quiet Pumps for Small Harbours}
+\author{Ann Oar\footnote{Corresponding author: oar@example.org} \and Bo Sail\\ Institute of Invented Boats}
+\begin{document}
+\maketitle
+\begin{abstract}
+We test three pumps in a small harbour. The quiet pump uses 5 mg of oil and the loud pump uses 50 mg. We did not observe any wear.
+\end{abstract}
+\textbf{Keywords:} pumps, harbours, noise, oil, wear, boats
+\section{Introduction}
+Small boats recieve little attention \cite{oar}. Our method, \seaname, does not need new parts\footnote{The parts were made in 2019.}.
+\section{Method}
+The noise $N$ depends on speed, oil and depth, see Table~\ref{tab:pumps}:
+\begin{equation}
+N = \alpha_1 v^2 + \alpha_2 v \log(1 + d) + \alpha_3 \frac{m}{1 + d^2} + \beta_1 \exp\left(-\frac{v}{v_0}\right) + \beta_2 \sin(2 \pi f t) + \beta_3 \cos(2 \pi f t) + \gamma \sqrt{v d m} + \varepsilon \label{eq:noise}
+\end{equation}
+\begin{table}
+\centering
+\begin{tabular}{llllllll}
+Pump & Oil (mg) & Speed (rpm) & Depth (m) & Noise in the morning (dB) & Noise in the evening (dB) & Wear & Remark of the harbour master \\ \hline
+Quiet & 5 & 1200 & 3.5 & 41.20 & 40.95 & none & not heard at all \\
+Middle & 20 & 1450 & 3.5 & 55.10 & 54.80 & none & heard near the pier \\
+Loud & 50 & 1800 & 35 & 71.00 & 70.45 & none & heard in the town \\
+\end{tabular}
+\caption{Three pumps in one harbour.}
+\label{tab:pumps}
+\end{table}
+\section{Result}
+Equation~\ref{eq:noise} fits the quiet pump \cite{sail,oar}. There is no evidence of wear.
+\begin{thebibliography}{9}
+\bibitem{oar} A. Oar, B. Sail, No evidence of pump wear, Invented Sea Journal 3 (2) (2015) 7--12.
+\bibitem{sail} B. Sail, Boats and Noise, Harbour Press, 2011.
+\end{thebibliography}
+\end{document}

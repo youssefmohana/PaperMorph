@@ -16,7 +16,7 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
-from common import NOTES
+from common import NOTES, read_text
 from flatten import CITE, END, MARK, MATH, STRUCK, SUB, SUP, Block, flatten
 
 SAME = {'“': '"', '”': '"', '„': '"', '’': "'", '‘': "'", '–': '-', '—': '-', '−': '-', '‑': '-', '‐': '-', '∗': '*', '⋯': '...', '•': '', '·': '⋅', '\u2061': '', '\u200b': '', '\xad': '', '\ufeff': '', '∣': '|', '‖': '|', 'ϵ': 'ε', 'ϕ': 'φ', 'μ': 'µ', '✔': '✓', '✘': '✗', '∅': '⌀', '⟨': '<', '⟩': '>', '∖': '\\', '⁄': '/'}
@@ -234,6 +234,25 @@ def title_end(blocks):
     return next((i for i, b in enumerate(blocks[:60]) if i and (b.kind == 'abstract' or LABEL.match(b) or b.kind == 'heading' and b.sure)), None)
 
 
+def is_prose(block: Block) -> bool:
+    """A sentence, not an address: most of its words are written small, and it ends like one ("A thesis submitted for the degree of .." is a line of the title page)."""
+    found = re.findall(r"[^\W\d_][^\W\d_'-]+", str(block))
+    small = sum(w.islower() for w in found)
+    return small >= 6 and small > .6 * len(found) and (len(found) > 25 or str(block).rstrip()[-1:] in tuple('.!?:'))
+
+
+def before_prose(blocks: list[Block], end: int) -> int:
+    """Without an abstract the first sentence ends the title block: from there on every word is compared in its order."""
+    if any(b.kind == 'abstract' for b in blocks[:end + 1]):
+        return end
+    return next((i for i, b in enumerate(blocks[1:end], 1) if is_prose(b)), end)
+
+
+def has_title_block(path: str) -> bool:
+    """A chapter of a thesis or a part of a paper has none."""
+    return Path(path).suffix.lower() != '.tex' or bool(re.search(r'\\(?:title|author|maketitle|begin\s*\{(?:frontmatter|titlepage|abstract)\})', read_text(Path(path))))
+
+
 def title_block(old, new, allow):
     """Authors and affiliations are arranged differently in every template, so only their words are compared. Returns (rest of old, rest of new, lost, added)."""
     here = [str(Line(b)) for b in new[:40]]
@@ -243,6 +262,7 @@ def title_block(old, new, allow):
     sure = [title_end(s) for s in (old, new)]
     if all(sure) and Line(old[sure[0]])[:60] == Line(new[sure[1]])[:60]:  # both go on with the same abstract: a long address does not end the block
         ends = sure
+    ends = [before_prose(s, k) for s, k in zip((old, new), ends)]
     keywords = lambda x: getattr(x, 'what', '') == 'keywords'  # they may stand before or after the abstract
     (a, rest_a), (b, rest_b) = (([x for x in s[1:k] if not keywords(x)], s[:1] + [x for x in s[1:k] if keywords(x)] + s[k:]) for s, k in zip((old, new), ends))
     skip = {'and', 'corresponding', 'author', 'authors', 'e', 'mail', 'email'} | {w for x in allow if isinstance(x, str) for w in x.split()}
@@ -317,7 +337,7 @@ def main():
         raise SystemExit('one side has no text: wrong file?')
     source, result = ([*p.blocks, *(Block(r.text, 'cell') for r in p.refs.values() if a.with_refs)] for p in (old, new))
     allow, notes = read_allow(a.allow), ['authors and affiliations are compared by words only: check their order and marks by eye']
-    source, result, lost, added = title_block(source, result, allow)
+    source, result, lost, added = title_block(source, result, allow) if has_title_block(a.original) or has_title_block(a.result) else (source, result, [], [])
     problems, extras = compare(source, result, allow, cited_names(old, new), notes)
     if lost or added:
         problems.insert(0, ('CHANGED', 'title block (authors, affiliations)', [(' '.join(lost), ' '.join(added))]))

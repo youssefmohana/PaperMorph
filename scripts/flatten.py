@@ -8,7 +8,10 @@ from collections import Counter
 import zipfile
 from pathlib import Path
 
-from lxml import etree
+try:
+    from lxml import etree
+except ImportError:  # only Word files need it: LaTeX to LaTeX runs with plain Python
+    etree = None
 
 from bbl import ITEM, bib_file, bib_names, as_cited, label_names, only_cited, with_compiled_list
 from common import A, INPUTENC, M, MC, R, W, inside, note, read_text
@@ -326,7 +329,7 @@ def bib_refs(text):
         date = re.match(r'(\d{4})-(\d\d)-(\d\d)', fields.get('urldate', ''))
         sort = {'phdthesis': ' PhD thesis dissertation', 'mastersthesis': ' Master’s thesis', 'techreport': ' Tech. Rep. Technical report'}.get(kind, '')  # words the style adds by itself
         optional = ' '.join(fields.get(k, '') for k in OPTIONAL) + sort + (f' Accessed {MONTHS[int(date[2]) - 1]} {int(date[3])} {date[1]}' if date and 0 < int(date[2]) < 13 else '')
-        fields = {k: literal(v.replace('\\', '')) if k in ('url', 'doi', 'eprint', 'howpublished') and '\\url' not in v else v for k, v in fields.items()}
+        fields = {k: literal(v.replace('\\', '')) if k in ('url', 'doi', 'eprint', 'howpublished') and not re.search(r'\\(?:url|em|emph|it|text\w+|bf|doi|href)(?![A-Za-z])', v) else v for k, v in fields.items()}
         people = lambda k: [n.strip() for n in re.split(r'\s+and\s+', fields[k]) if n.strip()]
         value = lambda k: ' '.join(map(short_name, people(k))) if k in ('author', 'editor') else fields[k]
         out[parts[0].strip()] = Ref(tex_plain(' '.join(value(k) for k in fields if k not in OPTIONAL)), tex_plain(optional), [tex_plain(family(n)) for n in names if n != 'others'], {k: tex_plain(v) for k, v in fields.items()})

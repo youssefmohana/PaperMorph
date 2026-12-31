@@ -51,7 +51,7 @@ def places(ref):
     else:
         s = ref.text
         get = lambda p: (re.search(p, s) or [None, None])[1]
-        both = re.search(r'(?<![\w.])(\d+)\s*\((\d+(?:[-–]\d+)?)\)', s)
+        both = re.search(r'(?<![\w.])(\d+)\s*\((?!(?:19|20)\d\d\))(\d+(?:[-–]\d+)?)\)', s)  # 034606 (2021) is a page and a year
         found = {'volume': get(r'\bvol\.?\s*(\w+(?:/\d+\.\d+)?)') or (both and both[1]), 'number': get(r'\bno\.?\s*(\d\w*)') or (both and both[2]), 'pages': get(r'\bpp?\.?\s*(\w?\d+(?:\s*[-–]+\s*\w?\d+)?)')}
         found['number'] = None if re.search(r'art(?:icle)?\.?\s*no', s, re.I) else found['number']
     return {k: re.sub(r'\W+', '-', v) for k, v in found.items() if v}
@@ -92,8 +92,9 @@ def author_details(a, b):
             same_name.setdefault(last.strip(), []).append(given_names)
     for last, mine in same_name.items():
         one = r'(?:[^\W\d_a-z][a-z]?\.[\s-]*)'
-        before = re.findall(rf'({one}+){re.escape(last)}(?!\w)', text)
-        found = before or re.findall(rf'(?<!\w){re.escape(last)},\s*({one}+)', text)
+        before = [''.join(x) for x in re.findall(rf'((?:(?<![\w,.] )(?<!\w)[^\W\d_a-z][^\W\d_]+[ ~]+)?)({one}+){re.escape(last)}(?!\w)', text)]  # also Sergai A. Name
+        before = [re.sub(r'([^\W\d_a-z])[^\W\d_]{2,}(?=[ ~])', r'\1.', x) for x in before]
+        found = before or re.findall(rf'(?<!\w){re.escape(last)},\s*({one}+(?:[^\W\d_a-z](?=,))?)', text)
         there = [re.findall(r'[^\W\d_]', fold(re.sub(r'(?<=\w)[a-z](?=\.)', '', x))) for x in found]
         show = lambda people: ', '.join(' '.join(p).upper() for p in people)
         if there and sorted(there) != sorted(mine):
@@ -114,7 +115,7 @@ def check_refs(old, new):
         joined_a, joined_b = ''.join(a_all), ''.join(b_all)
         lost = [x for x in dict.fromkeys(a) if x not in b_all and (x.isdigit() or len(x) > 1 and x not in joined_b)]
         lost += [x for x in dict.fromkeys(a) if x.isdigit() and x not in lost and x in outside_links(v) and x not in outside_links(w)]
-        given = {w for n in re.split(r'\s+and\s+', v.fields.get('author', '')) for w in words(n.partition(',')[2]) if w[:1] in b_all}  # a style may shorten given names
+        given = {w for n in re.split(r'\s+and\s+', v.fields.get('author') or w.fields.get('author', '')) for w in words(n.partition(',')[2] or ' '.join(n.split()[:-1])) if w[:1] in b_all}  # a style may shorten given names
         lost = [x for x in lost if x not in given]
         extra = [x for x in dict.fromkeys(b) if x not in a_all and (x.isdigit() or len(x) > 1 and x not in joined_a)]
         pa, pb = places(v), places(w)
