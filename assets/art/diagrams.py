@@ -1,5 +1,7 @@
-"""Draw how-it-works.svg (the way of a paper) and council.svg (one round of the reviewers)."""
-from kit import AGENT, DARK, FAINT, FILE, GREEN, INK, PURPLE, RED, SCRIPT, SOFT, Scene, line, rect, sheet, text, tick
+"""Draw how-it-works.svg (the way of a paper), council.svg (one round of the reviewers) and benchmark.svg (from the result files)."""
+import json
+
+from kit import AGENT, AMBER, ASSETS, FAINT, FILE, GREEN, INK, PURPLE, RED, SCRIPT, SOFT, Scene, group, line, rect, sheet, text, tick
 
 
 def chip(x, y, w, title, note, kind, h=50):
@@ -14,33 +16,66 @@ def legend(x, y):
     return out
 
 
-STAGES = [('Understand', [('Read and lock', 'text, tables, maths', SCRIPT), ('Scout', 'reads the template rules', AGENT), ('Librarian', 'only if parts are unclear', AGENT)]),
-          ('Build', [('Convert', 'to LaTeX or Word', SCRIPT), ('Fit equations', 'break, never change', SCRIPT), ('Builder', 'for long papers', AGENT)]),
-          ('Check', [('Every word', 'both ways', SCRIPT), ('Every part', 'citations, tables, links', SCRIPT), ('Every page', 'measured in the PDF', SCRIPT)]),
-          ('Council', [('Eagle Eye', 'layout', AGENT), ('Gatekeeper', 'template rules', AGENT), ('Detail Hunter', 'tables, maths', AGENT), ('Word Guardian', 'open lines', AGENT)]),
-          ('Seal', [('Audit', 'is the text the same?', SCRIPT), ('Seal', 'a fresh agent says PASS or FAIL', AGENT)])]
+STAGES = [('Start', [('Lock', 'every word is stored', SCRIPT), ('Convert', 'into the new template', SCRIPT), ('Show', 'what needs a hand', SCRIPT)]),
+          ('Repair', [('Fixers', 'propose layout edits', AGENT), ('Guard', 'a word changed? undone', SCRIPT), ('Build, compare', 'every word, every part', SCRIPT)]),
+          ('Judge', [('Eagle Eye', 'layout', AGENT), ('Gatekeeper', 'template rules', AGENT), ('Detail Hunter', 'tables, maths', AGENT), ('Word Guardian', 'open lines', AGENT)]),
+          ('Finish', [('Seal', 'a fresh agent audits it', AGENT), ('Five gates', 'all open, or NOT DELIVERED', SCRIPT)])]
+GATES = ('Same text', 'Template', 'Layout', 'Guard', 'Seal')
+
+
+def gate(s, x, y, w, name, start):
+    """A gate that is shut until `start`, then open."""
+    shut = rect(x, y, w, 46, '#fdecef', 10, RED) + text(x + w / 2, y + 29, name, 16, RED, 600, 'middle')
+    opened = rect(x, y, w, 46, SCRIPT[0], 10, GREEN) + text(x + w / 2, y + 29, name, 16, INK, 700, 'middle') + tick(x + w, y, 11)
+    return shut + s.show(opened, start, dy=0)
 
 
 def pipeline():
-    s = Scene('how-it-works.svg', 900, 790, 12, 'How PaperMorph works: understand, build, check, council and seal. Faults go back to the build step; nothing is delivered before the Seal says PASS.')
-    s.add(text(36, 46, 'The way of your paper', 25, INK, 800), legend(440, 45))
+    s = Scene('how-it-works.svg', 900, 760, 12, 'How PaperMorph works: start, repair, judge and finish, led by one script. Faults go back to the repair step. The paper is delivered when five gates are open: same text, template, layout, guard and Seal.')
+    s.add(text(36, 46, 'Four steps, five gates', 25, INK, 800), legend(440, 45))
     s.add(chip(170, 72, 250, 'Your paper', 'Word or LaTeX', FILE), chip(480, 72, 250, 'Your template', 'link, PDF, zip, .cls or Word file', FILE))
     top, step, tall = 156, 108, 84
     for k, (name, chips) in enumerate(STAGES):
-        y, start = top + k * step, 1.2 + 1.7 * k
+        y, start = top + k * step, 1 + 1.6 * k
         s.add(line(f'M450 {y - 24 if k else 126}V{y - 4}', FAINT, 4), rect(70, y, 794, tall, 'white', 16, FAINT))
-        s.add(s.pulse(rect(70, y, 794, tall, 'none', 16, PURPLE, 'style="stroke-width:3"'), start, start + 1.6))
-        s.add(f'<circle cx="100" cy="{y + 28}" r="15" fill="{PURPLE}"/>', text(100, y + 33.5, str(k + 1), 16, 'white', 700, 'middle'), text(88, y + 66, name, 16, INK, 700))
+        s.add(s.pulse(rect(70, y, 794, tall, 'none', 16, PURPLE, 'style="stroke-width:3"'), start, start + 1.5))
+        s.add(f'<circle cx="100" cy="{y + 28}" r="15" fill="{PURPLE}"/>', text(100, y + 33.5, str(k + 1), 16, 'white', 700, 'middle'), text(88, y + 66, name, 17, INK, 700))
         w = (660 - 10 * (len(chips) - 1)) / len(chips)
         s.add(*(chip(192 + n * (w + 10), y + 17, w, *c) for n, c in enumerate(chips)))
-        s.add(s.show(tick(864, y, 13), start + 1.4, dy=0))
-    s.add(line(f'M70 {top + 3 * step + 42}H48a14 14 0 0 1-14-14V{top + step + 56}a14 14 0 0 1 14-14H62', RED, 2.6, 'stroke-dasharray="7 6"'), line(f'M56 {top + step + 35}l8 7-8 7', RED, 2.6))
-    s.add(f'<text transform="translate(24 {top + 2 * step + 42}) rotate(-90)" font-size="14" font-weight="600" fill="{RED}" text-anchor="middle">faults go back</text>')
-    y = top + 5 * step
-    s.add(line(f'M450 {y - 24}V{y - 4}', FAINT, 4), rect(250, y, 400, 62, 'url(#g)', 16), text(450, y + 27, 'Your paper, in the new template', 18, 'white', 700, 'middle'), text(450, y + 48, 'with its PDF and a list of what was checked', 14.5, '#e6e1ff', 400, 'middle'))
-    ball = f'<circle cx="450" cy="{y - 14}" r="7" fill="{PURPLE}"/>'
-    stops = [(.3, 0, 140 - y + 14)] + [m for k in range(5) for m in ((1.2 + 1.7 * k, 0, (k - 5) * step), (2.7 + 1.7 * k, 0, (k - 5) * step))] + [(9.7, 0, 0), (12, 0, 0)]
-    s.add(s.show(s.move(ball, *stops), .2, 10.2, dy=0))
+    back, to = top + 2 * step + 42, top + step + 42
+    s.add(line(f'M70 {back}H48a14 14 0 0 1-14-14V{to + 14}a14 14 0 0 1 14-14H62', RED, 2.6, 'stroke-dasharray="7 6"'), line(f'M56 {to - 7}l8 7-8 7', RED, 2.6))
+    s.add(f'<text transform="translate(24 {(back + to) / 2}) rotate(-90)" font-size="14" font-weight="600" fill="{RED}" text-anchor="middle">faults go back</text>')
+    y = top + 4 * step
+    s.add(line(f'M450 {y - 24}V{y - 6}', FAINT, 4), *(gate(s, 70 + 162 * k, y, 146, name, 7.4 + .35 * k) for k, name in enumerate(GATES)))
+    s.add(line(f'M450 {y + 52}V{y + 70}', FAINT, 4), rect(250, y + 76, 400, 62, 'url(#g)', 16), text(450, y + 103, 'Your paper, in the new template', 18, 'white', 700, 'middle'), text(450, y + 124, 'with its PDF and a list of what was checked', 14.5, '#e6e1ff', 400, 'middle'))
+    s.add(s.pulse(rect(246, y + 72, 408, 70, 'none', 19, GREEN, 'style="stroke-width:4"'), 9.3, 11))
+    s.save()
+
+
+ROUNDS = [('pairs-round3', 'Round 3', 'older version, 10 new papers', 'Claude alone is cheaper'), ('pairs-round5', 'Round 5', 'new design, first try, 5 papers', 'PaperMorph lost'),
+          ('pairs-round6', 'Round 6', 'new design, repaired, same 5', 'no difference shown')]
+MEASURES = [('look', 'Look of the pages', 'marks of a blind judge, more is better', 10, '{:.1f}'.format), ('priced', 'Price', 'tokens weighted by price, less is better', 1e6, lambda v: f'{round(v / 1000)},000'), ('minutes', 'Time', 'minutes, less is better', 12, '{:.1f}'.format)]
+
+
+def benchmark():
+    """The numbers come from the result files, so the picture cannot say anything else."""
+    results = ASSETS.parent / 'benchmark' / 'results'
+    s = Scene('benchmark.svg', 900, 510, 1, 'Mean results of Claude with PaperMorph and Claude alone in rounds 3, 5 and 6. The numbers are in the table below the picture.')
+    s.css.append('@keyframes grow{from{transform:scaleX(0)}}.grow{animation:grow 1.2s ease-out both;transform-box:fill-box;transform-origin:left}')
+    s.add(text(36, 46, 'With PaperMorph, and Claude alone', 25, INK, 800))
+    for x, name, colour in ((560, 'with PaperMorph', PURPLE), (726, 'Claude alone', AMBER)):
+        s.add(rect(x, 33, 16, 16, colour, 4), text(x + 24, 46, name, 15, INK, 600))
+    for k, (file, name, note, verdict) in enumerate(ROUNDS):
+        pairs, x = json.loads((results / f'{file}.json').read_text(encoding='utf-8')).values(), 30 + 283 * k
+        s.add(rect(x, 70, 273, 418, 'white', 16, FAINT), text(x + 18, 100, name, 19, INK, 800), text(x + 18, 121, note, 14.5, SOFT))
+        for m, (key, title, unit, full, form) in enumerate(MEASURES):
+            y = 152 + 98 * m
+            s.add(text(x + 18, y, title, 15.5, INK, 700), text(x + 18, y + 17, unit, 13, SOFT))
+            for n, (side, colour) in enumerate((('with', PURPLE), ('alone', AMBER))):
+                mean = sum(p[side][key] for p in pairs) / len(pairs)
+                w = 168 * mean / full
+                s.add(group(rect(x + 18, y + 26 + 22 * n, round(w, 1), 16, colour, 4), 'grow'), text(x + 26 + w, y + 39 + 22 * n, form(mean), 15, INK, 700))
+        s.add(rect(x + 18, 444, 237, 30, '#f3f1fb', 15), text(x + 136, 464, verdict, 15, INK, 700, 'middle'))
     s.save()
 
 
@@ -69,3 +104,4 @@ def council():
 if __name__ == '__main__':
     pipeline()
     council()
+    benchmark()

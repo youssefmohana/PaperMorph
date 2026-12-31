@@ -5,14 +5,15 @@
   <img alt="Skill for Codex" src="https://img.shields.io/badge/Codex-skill-2b2640">
   <img alt="Word and LaTeX" src="https://img.shields.io/badge/Word%20%E2%87%84%20LaTeX-both%20ways-2f9f8f">
   <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-f0a92e">
+  <img alt="Version 1.5" src="https://img.shields.io/badge/version-1.5-e0526a">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-6f6a85"></a>
 </p>
 
 <p align="center">
   <a href="#quick-start">Quick start</a> &nbsp;•&nbsp;
   <a href="#features">Features</a> &nbsp;•&nbsp;
-  <a href="#with-and-without-papermorph">Benchmark</a> &nbsp;•&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;•&nbsp;
+  <a href="#with-and-without-papermorph">Benchmark</a> &nbsp;•&nbsp;
   <a href="#guides">Guides</a> &nbsp;•&nbsp;
   <a href="#limits">Limits</a>
 </p>
@@ -20,6 +21,13 @@
 <p align="center">
   <b>Put your finished paper or thesis into the template of a journal, conference or university.<br>No word is added, removed or rewritten, and scripts compare every word to check it.<br>PaperMorph never writes text for your paper: no AI sentences, no "improved" wording.</b>
 </p>
+
+| 🔒 Your words stay | 🚦 Five gates | 🔁 Both ways | ⚖️ Honest numbers |
+|:---:|:---:|:---:|:---:|
+| scripts compare every word, number and citation | nothing is called finished while one is shut | Word or LaTeX in, Word or LaTeX out | tested against Claude alone, [losses included](#with-and-without-papermorph) |
+
+> [!NOTE]
+> **New in 1.5:** one script now leads the whole job, with five gates before delivery. Wide tables, second reference lists and author notes are handled by scripts. [See how it works](#how-it-works).
 
 ## Quick start
 
@@ -95,79 +103,21 @@ A master or PhD thesis works the same way, from one Word file or from single cha
   </tr>
 </table>
 
-## With and without PaperMorph
-
-*Can Claude not simply do this alone?* Yes, and it does it well. We gave published papers to Claude twice, once with PaperMorph and once without, and a judge who did not know which was which marked the pages. **PaperMorph does not beat Claude alone on price or time.** On the look of the pages the last test leans to PaperMorph, but it is too small to prove it.
-
-| Claude with PaperMorph / Claude alone | Round 3: older version, 10 new papers | Round 5: new architecture, first try, 5 papers | Round 6: new architecture, repaired, 5 papers \* |
-|---|:---:|:---:|:---:|
-| Text of the author | kept / kept | kept / kept | kept / kept |
-| Errors in the built PDF | 0 / 0 | 0 / 0 | 0 / 0 |
-| Look of the pages, blind | 7.3 / 7.3 | 6.8 / **7.6** | **7.8** / 7.2 |
-| Tokens weighted by price | 423,000 / **363,000** | 955,000 / **460,000** | 523,000 / **469,000** |
-| Time | 11.1 / **9.8** min | 10.6 / **6.0** min | 6.8 / **6.3** min |
-| What it shows | Claude alone is cheaper (p = 0.01), the rest is even | **PaperMorph lost** | no difference shown (every p is 0.5 or more) |
-
-\* The faults of round 5 were repaired on these same five papers. For round 6 each paper went to a template that nobody had tried with it, but this is still weaker than new papers. With five papers no result can be significant. In rounds 5 and 6 one judge marked the pages, in round 3 two did. A few small faults were repaired after round 6; that version has not been compared again. In [round 4](benchmark/README.md) both sides found all 59 changes that we had hidden.
-
-**Pros and cons** (the two rows marked **new** are repairs that were measured with the scripts, not in a comparison of their own)
-
-| | With PaperMorph | Claude alone |
-|---|---|---|
-| Finds changed text in LaTeX | ➖ equal: 59 of 59 hidden changes | ➖ equal: 59 of 59, when asked to look |
-| The check itself | ✅ part of every run, with the same scripts, which you can run yourself | ➖ Claude makes a new one each time |
-| Agents that repair the layout | ✅ work behind a guard: only layout commands may change, or their work is put back | ➖ no guard |
-| Look of the pages | ➖ no difference proved | ➖ no difference proved |
-| Reference list without a `.bib` file (**new**) | ✅ rebuilt in the new style, and a script proves every word; what it cannot prove stays as you typed it | ✅ rebuilt it in the new style, no proof |
-| References | ✅ checked online if you ask, suggestions in a separate file | ➖ you have to ask and check yourself |
-| Cost | ❌ 12 % more in round 6, 16 % more in round 3, weighted by price | ✅ cheaper |
-| Setup | ❌ install it, Python needed | ✅ nothing to install |
-| Unusual paper styles (**new**) | ➖ much better: LaTeX errors on 38 papers fell from 111 to 39 with scripts alone, and the Style Medic repairs more; some hand work can remain | ✅ flexible |
-| A whole thesis | ✅ one route: join, compare every chapter, mark what needs an update | ➖ possible, step by step; not compared |
-
-**Which one is best for you?**
-
-| You want | Take |
-|---|---|
-| a quick draft, or the lowest price | **Claude alone** |
-| good-looking pages | either one |
-| a paper with only a `.bbl` or a typed reference list, in the style of the new journal | either one; **PaperMorph** if you want each word proved |
-| a thesis from several chapters or papers, with a check of every chapter | **PaperMorph** |
-| to find out whether a LaTeX paper was changed | either one |
-| the same check on every paper, without asking for it | **PaperMorph** |
-| agents that cannot change your words while they repair tables and figures | **PaperMorph** |
-
-<details>
-<summary><b>The larger test: the scripts alone on 25 papers, with their failures</b></summary>
-<br>
-
-Here the scripts worked with no agent and no hand work. On 15 papers they had never seen, 5 came out clean, 6 had faults and 4 gave no result. After repairs all 15 give a result, 5 of them fully clean. So the scripts are a start, not the whole job: Claude, or you, must work through the list they print.
-
-All papers, numbers, rules and weak points are in the [benchmark](benchmark/README.md). Claude helped to build PaperMorph and also ran this test, so please run it yourself and tell us what you find.
-
-</details>
-
-<details>
-<summary><b>Three earlier papers</b></summary>
-<br>
-
-Moved from their own LaTeX style to the IEEE style:
-
-| Paper | Text blocks compared | Changed | References | Citations |
-|---|---:|---:|---:|---:|
-| [2401.14846](https://arxiv.org/abs/2401.14846) (ICLR) | 1,293 | **0** | 67 → 67 | 132 → 132 |
-| [2401.13555](https://arxiv.org/abs/2401.13555) (FAccT) | 506 | **0** | 71 → 71 | 110 → 110 |
-| [2401.18054](https://arxiv.org/abs/2401.18054) (VISAPP) | 298 | **0** \* | 38 → 38 | 78 → 78 |
-
-\* Four author commands of that style need a look by a person.
-
-</details>
-
 ## How it works
 
-<p align="center"><img src="assets/how-it-works.svg" alt="Understand, build, check, council and seal. Faults go back to the build step; nothing is delivered before the Seal says PASS" width="100%"></p>
+<p align="center"><img src="assets/how-it-works.svg" alt="Start, repair, judge, finish. Faults go back to the repair step. The paper is delivered when five gates are open: same text, template, layout, guard and Seal" width="100%"></p>
 
-Scripts do what must be exact. Agents judge only what a script cannot.
+**Scripts do what must be exact. Agents judge only what a script cannot.** One script, `h2.py`, leads the job. It converts, builds, compares, and calls only the reviewers that have something to judge.
+
+| Gate | Opens when |
+|---|---|
+| **1. Same text** | no word, number, citation or table cell differs, or the template explains the difference |
+| **2. Template** | every rule of the template is followed |
+| **3. Layout** | the pages were looked at, and LaTeX reports no error |
+| **4. Guard** | no refused repair is left open |
+| **5. Seal** | a fresh agent has audited the result and says PASS |
+
+After three rounds with a shut gate you get the result marked `NOT DELIVERED`, with the reason. In our last test this happened to one of five papers, through a false alarm.
 
 <details>
 <summary><b>See one round of the council</b></summary>
@@ -204,6 +154,109 @@ The reviewers run at the same time. After three rounds the skill stops and tells
 | [**Reference Finder**](agents/reference-finder.md) | checks your references online and suggests related papers in a separate file | only if you ask |
 
 The template may print words of its own, such as "Abstract", and sets the references in its own style. The skill lists such differences for you.
+
+</details>
+
+<details>
+<summary><b>Harness²: let it improve its own way of working</b></summary>
+<br>
+
+The design follows the idea of the paper [Harness²](https://arxiv.org/abs/2610.14224): the model stays, the way of working changes.
+
+Say: *"Use PaperMorph in harness2 mode and try a better way of working."*
+
+1. PaperMorph proposes one change of its own work, for example "all repairs in one edit".
+2. It does the same paper again with that change. This costs about one more run, so it asks you first.
+3. A script compares both reports and says `ACCEPT`, `REJECT` or `NEEDS_MORE_DATA`. A lost check or a new fault is always a `REJECT`, however cheap the run was.
+4. The lesson is kept in a small file on your computer for the next paper: numbers only, no title and no text.
+
+The words, the guard and the checks can never be part of an experiment. To measure the skill against Claude alone from outside, [`evals/`](evals) holds cases and invented files for NVIDIA's [SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator). **We have not run it yet**: it needs Docker and a paid model key. So there is no Skill Lift number here.
+
+</details>
+
+## With and without PaperMorph
+
+*Can Claude not simply do this alone?* Yes, and it does it well. We gave published papers to Claude twice, with PaperMorph and without, and a judge who did not know which was which marked the pages.
+
+<p align="center"><img src="assets/benchmark.svg" alt="Three rounds against Claude alone. Round 3: same look, Claude alone cheaper. Round 5: PaperMorph lost. Round 6: no difference shown" width="100%"></p>
+
+**PaperMorph does not beat Claude alone on price or time.** On look, round 6 leans to PaperMorph, but five papers are too few to prove it, and they are the same papers on which we had found the faults. Version 1.5 has a few small repairs made after round 6 and was not compared again. In every round both sides kept the text of the author.
+
+**So why use it?** The same check runs on every paper, you can run it again yourself, and a guard undoes any layout repair that changes a word.
+
+<details>
+<summary><b>The exact numbers</b></summary>
+<br>
+
+| Claude with PaperMorph / Claude alone | Round 3: older version, 10 new papers | Round 5: new architecture, first try, 5 papers | Round 6: new architecture, repaired, 5 papers \* |
+|---|:---:|:---:|:---:|
+| Text of the author | kept / kept | kept / kept | kept / kept |
+| Errors in the built PDF | 0 / 0 | 0 / 0 | 0 / 0 |
+| Look of the pages, blind | 7.3 / 7.3 | 6.8 / **7.6** | **7.8** / 7.2 |
+| Tokens weighted by price | 423,000 / **363,000** | 955,000 / **460,000** | 523,000 / **469,000** |
+| Time | 11.1 / **9.8** min | 10.6 / **6.0** min | 6.8 / **6.3** min |
+| What it shows | Claude alone is cheaper (p = 0.01), the rest is even | **PaperMorph lost** | no difference shown (every p is 0.5 or more) |
+
+\* The faults of round 5 were repaired on these same five papers. For round 6 each paper went to a template that nobody had tried with it, but this is still weaker than new papers. With five papers no result can be significant. In rounds 5 and 6 one judge marked the pages, in round 3 two did. A few small faults were repaired after round 6; that version has not been compared again. In [round 4](benchmark/README.md) both sides found all 59 changes that we had hidden.
+
+</details>
+
+<details>
+<summary><b>Pros and cons</b></summary>
+<br>
+
+(The two rows marked **new** are repairs that were measured with the scripts, not in a comparison of their own.)
+
+| | With PaperMorph | Claude alone |
+|---|---|---|
+| Finds changed text in LaTeX | ➖ equal: 59 of 59 hidden changes | ➖ equal: 59 of 59, when asked to look |
+| The check itself | ✅ part of every run, with the same scripts, which you can run yourself | ➖ Claude makes a new one each time |
+| Agents that repair the layout | ✅ work behind a guard: only layout commands may change, or their work is put back | ➖ no guard |
+| Look of the pages | ➖ no difference proved | ➖ no difference proved |
+| Reference list without a `.bib` file (**new**) | ✅ rebuilt in the new style, and a script proves every word; what it cannot prove stays as you typed it | ✅ rebuilt it in the new style, no proof |
+| References | ✅ checked online if you ask, suggestions in a separate file | ➖ you have to ask and check yourself |
+| Cost | ❌ 12 % more in round 6, 16 % more in round 3, weighted by price | ✅ cheaper |
+| Setup | ❌ install it, Python needed | ✅ nothing to install |
+| Unusual paper styles (**new**) | ➖ much better: LaTeX errors on 38 papers fell from 111 to 39 with scripts alone, and the Style Medic repairs more; some hand work can remain | ✅ flexible |
+| A whole thesis | ✅ one route: join, compare every chapter, mark what needs an update | ➖ possible, step by step; not compared |
+
+</details>
+
+**Which one is best for you?**
+
+| You want | Take |
+|---|---|
+| a quick draft, or the lowest price | **Claude alone** |
+| good-looking pages | either one |
+| a paper with only a `.bbl` or a typed reference list, in the style of the new journal | either one; **PaperMorph** if you want each word proved |
+| a thesis from several chapters or papers, with a check of every chapter | **PaperMorph** |
+| to find out whether a LaTeX paper was changed | either one |
+| the same check on every paper, without asking for it | **PaperMorph** |
+| agents that cannot change your words while they repair tables and figures | **PaperMorph** |
+
+<details>
+<summary><b>The larger test: the scripts alone on 25 papers, with their failures</b></summary>
+<br>
+
+Here the scripts worked with no agent and no hand work. On 15 papers they had never seen, 5 came out clean, 6 had faults and 4 gave no result. After repairs all 15 give a result, 5 of them fully clean. So the scripts are a start, not the whole job: Claude, or you, must work through the list they print.
+
+All papers, numbers, rules and weak points are in the [benchmark](benchmark/README.md). Claude helped to build PaperMorph and also ran this test, so please run it yourself and tell us what you find.
+
+</details>
+
+<details>
+<summary><b>Three earlier papers</b></summary>
+<br>
+
+Moved from their own LaTeX style to the IEEE style:
+
+| Paper | Text blocks compared | Changed | References | Citations |
+|---|---:|---:|---:|---:|
+| [2401.14846](https://arxiv.org/abs/2401.14846) (ICLR) | 1,293 | **0** | 67 → 67 | 132 → 132 |
+| [2401.13555](https://arxiv.org/abs/2401.13555) (FAccT) | 506 | **0** | 71 → 71 | 110 → 110 |
+| [2401.18054](https://arxiv.org/abs/2401.18054) (VISAPP) | 298 | **0** \* | 38 → 38 | 78 → 78 |
+
+\* Four author commands of that style need a look by a person.
 
 </details>
 
@@ -277,27 +330,6 @@ An uploaded skill runs in Claude's own workspace, where LaTeX or Word may be mis
 4. Update your own file, then ask again. The clean thesis carries no marks.
 
 The marks are hints from rules, for example "Figure 7 is mentioned, but there is no such figure". They can be wrong, and they do not say that the content is good. Tested with two books made from eight published papers and with an invented Word thesis; not yet with the template of a real university.
-
-</details>
-
-### Harness²: the way PaperMorph works
-
-<details>
-<summary><b>Show the steps</b></summary>
-<br>
-
-Every job now runs this way. It follows the idea of the paper [Harness²](https://arxiv.org/abs/2610.14224): the model stays, the way of working changes. One script, `h2.py`, leads the job: it converts, builds, compares, calls only the reviewers that have something to judge, and keeps the state in a file.
-
-A paper is delivered only when five gates are open: the text is the same, the template is followed, the pages look right, no refused edit is open, and the Seal agrees. If a gate stays shut after three rounds, you get the result marked `NOT DELIVERED`, with the reason. In round 6 this happened to one of five papers.
-
-**Let it improve itself.** Say: *"Use PaperMorph in harness2 mode and try a better way of working."*
-
-1. PaperMorph proposes one change of its own work, for example "all repairs in one edit".
-2. It does the same paper again with that change. This costs about one more run, so it asks you first.
-3. A script compares both reports and says `ACCEPT`, `REJECT` or `NEEDS_MORE_DATA`. A lost check or a new fault is always a `REJECT`, however cheap the run was.
-4. The lesson is kept in a small file on your computer for the next paper: numbers only, no title and no text.
-
-The words, the guard and the checks can never be part of an experiment. To measure the skill against Claude alone from outside, [`evals/`](evals) holds cases and invented files for NVIDIA's [SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator). **We have not run it yet**: it needs Docker and a paid model key. So there is no Skill Lift number here.
 
 </details>
 
