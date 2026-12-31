@@ -22,10 +22,12 @@ from frame_bib import CONTROL, CONTROL_FILE, control_entry, names_in, protect
 from frame_front import split_front
 from frame_look import CITE_MARKS, level_columns, FLOAT_ROOM, class_theorems, headings, plain_displays, ruled_tables, without_forced_breaks
 from frame_refs import FILE, restyle
+from frame_fit import appendix_letters, class_theorems as llncs_theorems, fit_tables, ieee_proofs, without_natbib_code
 from frame_place import late, marked, pull
-from frame_rules import OTHER, PACKAGE, PROFILES, packages, without_settings
+from frame_rules import AUTHOR_FORM, OTHER, PACKAGE, PROFILES, out_of_ieee, packages, without_settings
 from frame_tables import BOX, boxes, next_step, tidy
 from render import pictures_for_pdflatex, run
+from tex_lists import IEEE_CONTROL, commas, naming_cite, second_bibs, second_lists, with_sign
 from tex_source import CODE, balanced, expand_inputs, without_switched_off
 
 CODE_MARK = '\\begin{verbatim}PAPERMORPH%d\\end{verbatim}'
@@ -141,6 +143,19 @@ def old_bst(source, folder):
     return re.sub(r'%.*', '', read_text(file)) if file and file.is_file() else ''
 
 
+def names_style(template, result):
+    """elsarticle-num-names prints numbers like elsarticle-num and also knows the names: from the template, else from the TeX of this computer."""
+    style = 'elsarticle-num-names'
+    file = template / f'{style}.bst'
+    if not file.is_file() and shutil.which('kpsewhich'):
+        found = subprocess.run(['kpsewhich', f'{style}.bst'], capture_output=True, text=True).stdout.strip()
+        file = Path(found) if found else file
+    if not file.is_file():
+        return None
+    shutil.copy(file, result)
+    return style
+
+
 def own_list(source, path, target):
     """One .bib in the result: the author's entries, the capitals of names safe."""
     text = read_text(path)
@@ -158,15 +173,17 @@ def bibliography(source, path, top, profile, style, result, say):
         source, bib, line = made
         (result / f'{FILE}.bib').write_text(bib, encoding='utf-8', newline='\n')
         say.append(line)
-    copied = []
-    for n in bib_names(source):
+    copied, second = [], second_bibs(source)
+    for n, only_second in [(n, False) for n in bib_names(source)] + [(n, True) for n in second]:
         file = bib_file(path.parent, n)
+        if file.is_file() and set(re.findall(r'(?m)^\s*@(\w+)', read_text(file))) == {'IEEEtranBSTCTL'}:
+            continue  # settings of the old style, no reference
         if file.is_file():
             inside_paper = file.resolve().is_relative_to(path.parent.resolve())
             place = file.resolve().relative_to(path.parent.resolve()) if inside_paper else Path(file.name)  # never a way out of the result
             own_list(source, file, result / place)
             n = place.as_posix()
-        copied.append(n.removesuffix('.bib'))
+        copied += [] if only_second else [n.removesuffix('.bib')]
     names, bst = copied, style.stem
     if bst == 'IEEEtran':
         (result / f'{CONTROL_FILE}.bib').write_text(control_entry(compiled_list(path, top), old_bst(source, path.parent)), encoding='utf-8', newline='\n')
@@ -211,6 +228,9 @@ def assemble(args, path, template, result):
     source = re.sub(r'\\setcounter\s*\{secnumdepth\}\s*\{[^}]*\}', '', source)
     source = re.sub(r'\\usepackage\s*\{ulem\}', r'\\usepackage[normalem]{ulem}', source)  # else the journals in the list are underlined
     source = re.sub(r'\\newcommand(\*?\s*\{?\\theH)', r'\\providecommand\1', source)
+    source = naming_cite(IEEE_CONTROL.sub('', source))
+    more_lists = second_lists(source)
+    source = re.sub(r'(\\bibliographystyle(?:%s)\s*)\{[^{}]*\}' % '|'.join(more_lists), lambda m: m[1] + '{' + profile['bst'] + '}', source) if more_lists else source
     pre, found, body = source.partition(r'\begin{document}')
     if not found:
         raise SystemExit(f'{path}: no \\begin{{document}}; give the main file')
@@ -222,7 +242,10 @@ def assemble(args, path, template, result):
     one_column = not (re.search(r'twocolumn|sigconf|reprint|\bprl\b|conference', (old_class[1] or '') + ' '.join(p.name for p in venue)) or old_class[2] in ('IEEEtran', 'ieeeconf') or re.search(r'\\begin\s*\{(?:figure|table)\*\}|\\twocolumn', body))
     lists = sorted(p.stem for p in template.glob('*.bst'))
     bst = profile['bst'] if profile['bst'] in lists or not lists else lists[0]
-    body = bibliography(BIB_COMMAND.search(pre)[0] + body if BIB_COMMAND.search(pre) else body, path, top, profile, template / f'{bst}.bst', result, say)
+    if name == 'elsarticle' and re.search(r'\\cite(?:t|author)\*?\s*[\[{]', body) and (more := names_style(template, result)):
+        bst = more
+        say.append(f'the text prints names of authors (\\citet), which {profile["bst"]} cannot: {more}, the second style of Elsevier, is used')
+    body = bibliography(BIB_COMMAND.search(pre)[0] + body if BIB_COMMAND.search(pre) else body, path, top, profile, next(p for p in (result / f'{bst}.bst', template / f'{bst}.bst') if p.is_file() or p.parent == template), result, say)
     if (result / f'{FILE}.bib').is_file():  # LaTeX sees the commands of these entries only after BibTeX
         entries = read_text(result / f'{FILE}.bib')
         for c in dict.fromkeys(re.findall(r'\\([A-Za-z]{2,})', entries)):
@@ -235,6 +258,10 @@ def assemble(args, path, template, result):
     pre, body, parts = split_front(pre, body)
     venue_names = [p.stem for p in venue] + list(profile.get('without', ()))
     pre, seen = packages(BIB_COMMAND.sub('', pre), profile, venue_names, dropped)
+    if more_lists:
+        pre = '\\usepackage{multibib}\n' + pre
+    if profile.get('plain_fonts') and 'fontenc' in seen and 'times' not in args.options:  # else a computer without cm-super prints rough bitmap letters
+        pre += '\n\\usepackage{lmodern}'
     needed = ({'booktabs'} if 'ruledtabular' in body else set()) | set(re.findall(r'[\w-]+', ' '.join(m[2] for p in venue for m in PACKAGE.finditer(re.sub(r'(?<!\\)%.*', '', read_text(p))))))
     first = [n for n in (*ALWAYS, *(x for x in FROM_OLD_STYLE if x in needed)) if n not in seen and n not in profile.get('has', ())]
     if profile['cite'] == 'cite':
@@ -250,11 +277,26 @@ def assemble(args, path, template, result):
     if name == 'IEEEtran':
         body = headings(body)
         body = re.sub(r'\\appendix(?![A-Za-z])', r'\\appendices', body)
-    front = profile['front']
-    if name == 'IEEEtran':  # Springer writes \and between keywords
-        parts['keywords'] = re.sub(r'\s*\\and(?![A-Za-z])\s*', ', ', parts['keywords'])
-    if name == 'IEEEtran':  # elsarticle writes \sep between keywords
-        parts['keywords'] = re.sub(r'\s*\\sep(?![A-Za-z])\s*', ', ', parts['keywords'])
+    else:
+        body = out_of_ieee(body)
+        pre, own_proof = ieee_proofs(without_natbib_code(pre))
+        if own_proof and 'amsthm' not in seen | set(first) | set(profile.get('has', ())):
+            first.append('amsthm')
+        if name == 'acmart' and 'nonacm' not in args.options and not re.search(r'\\acm(?:Conference|Journal|DOI)', source):
+            args.options = ','.join(x for x in (args.options, 'nonacm') if x)
+            say.append('the paper has no ACM data (conference, DOI, rights): the option nonacm keeps the empty fields off the page until the author has them; name it in the answer')
+        if name == 'llncs':
+            pre, counted = llncs_theorems(pre)
+            args.options = ','.join(x for x in (args.options, counted) if x)
+        if r'\begin{proof}' in body and not {'amsthm'} & (seen | set(first) | set(profile.get('has', ()))) and r'\begin{proof}' not in source:
+            first.append('amsthm')
+    front, parts['keywords'] = profile['front'], commas(parts['keywords'])
+    if 'sign' in profile:
+        parts['keywords'] = with_sign(parts['keywords'], profile['sign'])
+    if r'\keywords{' in front:  # its argument may hold no empty line
+        parts['keywords'] = re.sub(r'\n\s*\n', lambda _: '\\endgraf\n', parts['keywords'].strip())
+    if 'amsthm' in profile.get('has', ()):  # the class has loaded it: the paper may not take its proof away
+        pre = re.sub(r'\\let\s*\\(?:end)?proof\s*=?\s*\\(?:relax|undefined|@undefined)(?![A-Za-z@])', '', pre)
     if not parts['keywords']:
         front = re.sub(r'\\begin\{(\w*keywords?)\}\nKEYWORDS\n\\end\{\1\}\n|\\keywords\{KEYWORDS\}\n|\\noindent.*KEYWORDS\n', '', front)
     if (result / f'{CONTROL_FILE}.bib').is_file():
@@ -270,9 +312,14 @@ def assemble(args, path, template, result):
         if own_style:
             relax, first = '', [n for n in first if n != 'amsthm']
             proofs = '\\let\\proof\\IEEEproof\\let\\endproof\\endIEEEproof\n' if re.search(r'\\begin\s*\{proof\}', body) else ''
+    if name == 'elsarticle':  # its \ref prints "Appendix A", and the paper has typed that word already
+        body = appendix_letters(body)
     head = f'\\documentclass{f"[{args.options}]" if args.options else ""}{{{name}}}\n' + (relax + '\n' if relax else '') + proofs + ''.join(f'\\usepackage{{{n}}}\n' for n in first)
+    if re.search(r'\\bibitem\s*\{', body) and not re.search(r'\\bibitem\s*\[', body):  # a typed list without names can only be cited by number
+        head = head.replace('\\usepackage{natbib}', '\\usepackage[numbers]{natbib}')
     captions = profile.get('captions', '') if 'subcaption' in seen | set(first) else ''  # that package replaces the captions of the class
     early = '\\suppressfloats[t]\n' if profile['columns'] == 2 else ''  # no figure above the abstract
+    captions += profile.get('spaces', '')
     pre = re.sub(r'\\if\w+\s*\\fi(?![A-Za-z])', '', pre)
     captions += '\n' + FLOAT_ROOM if profile['columns'] == 2 else ''
     parts['rest'] = re.sub(r'\\if\w+\s*\\fi(?![A-Za-z])', '', parts['rest']).strip()
@@ -395,6 +442,11 @@ def repair(main, venue, say, columns):
                 main.write_text(re.sub(r'(\\documentclass.*\n)', lambda m: m[1] + f'\\providecommand{{\\{c}}}{{}}\n', read_text(main), count=1), encoding='utf-8', newline='\n')
                 changed = True
             tried.add(c)
+        for c in re.findall(r"LaTeX Error: Command [`']\\([A-Za-z]+)' already defined", ' '.join(errors)):  # a symbol package of the paper after the fonts of the class
+            if f'let {c}' not in tried:
+                main.write_text(re.sub(r'(\\documentclass.*\n)', lambda m: m[1] + f'\\let\\{c}\\relax\n', read_text(main), count=1), encoding='utf-8', newline='\n')
+                changed = True
+            tried.add(f'let {c}')
         for e in environments:
             if e not in tried and e in ENVIRONMENTS:
                 add_to_preamble(main, '\\newenvironment{%s}{%s}{%s}' % (e, *ENVIRONMENTS[e]))
@@ -421,6 +473,12 @@ def repair(main, venue, say, columns):
             old = wide
         if not changed:
             break
+    if columns == 1 and (tables := fit_tables(read_text(main), wide, 390 if '{elsarticle}' in read_text(main) else 347)) != read_text(main):
+        if '{sidewaystable}' in tables and '{rotating}' not in tables:
+            tables = tables.replace('%% END OF PREAMBLE', '\\usepackage{rotating}\n%% END OF PREAMBLE', 1)
+        main.write_text(tables, encoding='utf-8', newline='\n')
+        scales, wide, _, commands, environments, errors, missing = probe(main)
+        say.append('tables that were too wide for the line were fitted to it, or turned on a page of their own where the letters would be too small: look at them')
     text = read_text(main)
     say += [f'BY HAND: \\{c} is not defined: the old class made it' for c in commands] + [f'BY HAND: environment {e} is not defined' for e in environments]
     say += [f'BY HAND: package or file {f} is not on this computer' for f in dict.fromkeys(missing)] + [f'BY HAND: LaTeX says {e}' for e in errors if 'not found' not in e][:8]
@@ -454,6 +512,8 @@ def main():
     if shutil.which('pdflatex'):
         repair(target, venue, say, columns)
         fit_equations.fit_files(target)
+        if a.cls != 'IEEEtran' and probe(target)[2] and 'emergencystretch' not in read_text(target):
+            add_to_preamble(target, '\\setlength{\\emergencystretch}{1em} % a line that cannot be broken well may stretch a little')
         if moved := place(target):
             say.append(f'{moved} float(s) moved forward in the source to print near their first mention: MOVED lines of check_text about them are right')
         say += [f'BY HAND: main.tex line {n} is {pt:.0f}pt too wide' for n, pt in probe(target)[2].items()]
@@ -461,6 +521,8 @@ def main():
         say.append('pdflatex is not installed: nothing was built or fitted')
     print(f'WROTE {target}: class {a.cls}, {len(read_text(target)) // 1000}k letters, body word for word from the paper')
     print('\nWRITE THE AUTHOR BLOCK: replace AUTHORS in main.tex with the class\'s own commands, from this source (addresses, marks, notes; nothing left out):\n' + parts['rest'])
+    if a.cls in AUTHOR_FORM:
+        print(f'\nform for {a.cls}: {AUTHOR_FORM[a.cls]}')
     print('\ntitle:', parts['title'][:200] or 'NOT FOUND, by hand', '\nabstract:', f'{len(parts["abstract"].split())} words' if parts['abstract'] else 'NOT FOUND, by hand', '| keywords:', parts['keywords'][:150] or 'none in the paper')
     print('preamble that stays (no need to read main.tex):\n' + re.sub(r'(?s)%% END OF PREAMBLE.*', '', read_text(target))[:1200])
     print('dropped with the old layout:', '; '.join(dict.fromkeys(dropped))[:900] or 'nothing')

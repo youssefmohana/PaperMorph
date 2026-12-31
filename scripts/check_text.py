@@ -332,7 +332,8 @@ def main():
     ap.add_argument('--root', help='LaTeX: folder that holds the whole project, when the main file uses ../')
     ap.add_argument('--max', type=int, default=60)
     a = ap.parse_args()
-    old, new = (flatten(p, a.superscript_cites, a.root) for p in (a.original, a.result))
+    apart = all(str(p).lower().endswith('.tex') for p in (a.original, a.result))  # the place of a figure among the paragraphs is layout
+    old, new = (flatten(p, a.superscript_cites, a.root, None, apart) for p in (a.original, a.result))
     if not old.blocks or not new.blocks:
         raise SystemExit('one side has no text: wrong file?')
     source, result = ([*p.blocks, *(Block(r.text, 'cell') for r in p.refs.values() if a.with_refs)] for p in (old, new))

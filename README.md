@@ -97,30 +97,30 @@ A master or PhD thesis works the same way, from one Word file or from single cha
 
 ## With and without PaperMorph
 
-*Can Claude not simply do this alone?* Yes, and it does it well. We gave published papers to Claude twice, once with PaperMorph and once without. This is the last round of conversions: ten papers that neither side had seen, with the rules and the code fixed before the first run.
+*Can Claude not simply do this alone?* Yes, and it does it well. We gave published papers to Claude twice, once with PaperMorph and once without, and a judge who did not know which was which marked the pages. **PaperMorph does not beat Claude alone on price or time.** On the look of the pages the last test leans to PaperMorph, but it is too small to prove it.
 
-| Mean of ten papers | Claude with PaperMorph | Claude alone | Difference |
-|---|:---:|:---:|---|
-| Text of the author | kept on all 10 | kept on all 10 | none |
-| Errors in the built PDF | 0 | 0 | none |
-| Look of the pages, two blind judges | 7.3 / 10 | 7.3 / 10 | none shown (p = 1.0) |
-| Tokens \* | 106,000 | 103,000 | none shown (p = 0.65) |
-| Tokens weighted by price | 423,000 | **363,000** | Claude alone is cheaper (p = 0.01) |
-| Time | 11.1 min | 9.8 min | none shown (p = 0.20) |
+| Claude with PaperMorph / Claude alone | Round 3: older version, 10 new papers | Round 5: new architecture, first try, 5 papers | Round 6: new architecture, repaired, 5 papers \* |
+|---|:---:|:---:|:---:|
+| Text of the author | kept / kept | kept / kept | kept / kept |
+| Errors in the built PDF | 0 / 0 | 0 / 0 | 0 / 0 |
+| Look of the pages, blind | 7.3 / 7.3 | 6.8 / **7.6** | **7.8** / 7.2 |
+| Tokens weighted by price | 423,000 / **363,000** | 955,000 / **460,000** | 523,000 / **469,000** |
+| Time | 11.1 / **9.8** min | 10.6 / **6.0** min | 6.8 / **6.3** min |
+| What it shows | Claude alone is cheaper (p = 0.01), the rest is even | **PaperMorph lost** | no difference shown (every p is 0.5 or more) |
 
-\* Without the 59,000 that every agent holds before it starts. In the round before, PaperMorph used 15 % fewer tokens, but its pages looked worse (6.7 against 7.7). We repaired the faults and tested again on new papers. Then we hid 59 small changes in these ten papers and let both sides search: both found all 59. [All rounds, papers and statistics](benchmark/README.md).
+\* The faults of round 5 were repaired on these same five papers. For round 6 each paper went to a template that nobody had tried with it, but this is still weaker than new papers. With five papers no result can be significant. In rounds 5 and 6 one judge marked the pages, in round 3 two did. A few small faults were repaired after round 6; that version has not been compared again. In [round 4](benchmark/README.md) both sides found all 59 changes that we had hidden.
 
-**Pros and cons** (the scores are from this test; the two rows marked **new** are later repairs, which we have not compared with Claude alone yet)
+**Pros and cons** (the two rows marked **new** are repairs that were measured with the scripts, not in a comparison of their own)
 
 | | With PaperMorph | Claude alone |
 |---|---|---|
 | Finds changed text in LaTeX | ➖ equal: 59 of 59 hidden changes | ➖ equal: 59 of 59, when asked to look |
 | The check itself | ✅ part of every run, with the same scripts, which you can run yourself | ➖ Claude makes a new one each time |
 | Agents that repair the layout | ✅ work behind a guard: only layout commands may change, or their work is put back | ➖ no guard |
-| Look of the pages | ➖ equal | ➖ equal |
+| Look of the pages | ➖ no difference proved | ➖ no difference proved |
 | Reference list without a `.bib` file (**new**) | ✅ rebuilt in the new style, and a script proves every word; what it cannot prove stays as you typed it | ✅ rebuilt it in the new style, no proof |
 | References | ✅ checked online if you ask, suggestions in a separate file | ➖ you have to ask and check yourself |
-| Cost | ❌ 16 % more, weighted by price | ✅ cheaper |
+| Cost | ❌ 12 % more in round 6, 16 % more in round 3, weighted by price | ✅ cheaper |
 | Setup | ❌ install it, Python needed | ✅ nothing to install |
 | Unusual paper styles (**new**) | ➖ much better: LaTeX errors on 38 papers fell from 111 to 39 with scripts alone, and the Style Medic repairs more; some hand work can remain | ✅ flexible |
 | A whole thesis | ✅ one route: join, compare every chapter, mark what needs an update | ➖ possible, step by step; not compared |
@@ -280,13 +280,17 @@ The marks are hints from rules, for example "Figure 7 is mentioned, but there is
 
 </details>
 
-### Harness² mode: a way of working that improves itself
+### Harness²: the way PaperMorph works
 
 <details>
 <summary><b>Show the steps</b></summary>
 <br>
 
-Say: *"Use PaperMorph in harness2 mode."* It follows the idea of the paper [Harness²](https://arxiv.org/abs/2610.14224): the model stays, the way of working changes.
+Every job now runs this way. It follows the idea of the paper [Harness²](https://arxiv.org/abs/2610.14224): the model stays, the way of working changes. One script, `h2.py`, leads the job: it converts, builds, compares, calls only the reviewers that have something to judge, and keeps the state in a file.
+
+A paper is delivered only when five gates are open: the text is the same, the template is followed, the pages look right, no refused edit is open, and the Seal agrees. If a gate stays shut after three rounds, you get the result marked `NOT DELIVERED`, with the reason. In round 6 this happened to one of five papers.
+
+**Let it improve itself.** Say: *"Use PaperMorph in harness2 mode and try a better way of working."*
 
 1. PaperMorph proposes one change of its own work, for example "all repairs in one edit".
 2. It does the same paper again with that change. This costs about one more run, so it asks you first.
@@ -306,6 +310,7 @@ The animations are drawings of the steps, not recordings. The buttons in your ve
 <br>
 
 ```bash
+python scripts/h2.py start main.tex ieee-kit -o work          # the whole job: convert, build, compare; then: h2.py round, h2.py finish
 python scripts/morph.py short main.tex ieee-kit -o work --result result --class IEEEtran   # LaTeX to LaTeX in one step
 python scripts/morph.py start my.docx template.pdf -o work   # lock and read the paper, read the template
 python scripts/morph.py round work result/main.tex --author author.tex --edits edits.txt   # one whole round, behind the guard

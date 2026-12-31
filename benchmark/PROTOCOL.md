@@ -135,3 +135,41 @@ Written after round 3 was published, before any change was hidden in the papers 
 **Freeze.** 2026-12-27T14:46:17Z: rules, code and hidden changes frozen (code 221842e888653555, inputs ef3144c439e98594) after one trial pair on the development paper 2403.01503, in which both sides found 8 of 8.
 
 **Result of round 4.** Both sides found 59 of 59 with no false alarm. No difference shown in tokens, priced tokens or minutes. All 20 runs are valid: same model, inputs unchanged, and no agent opened the list of hidden changes or the folder of another run. No entry had to be judged by hand.
+
+---
+
+# Round 5, written before the first run (2026-12-31)
+
+Question: does the new architecture (h2.py, shorter SKILL.md, gates) change the result of round 3, where Claude alone was cheaper?
+
+Papers: the five of round 3 in IEEE form that the new route was not developed with. The other five were used to find its faults. New targets for both sides: elsarticle, llncs, acmart. No paper was moved to these classes before.
+
+Runs: one per side and paper, same prompt but one line, fresh agents, same model (Sonnet), no other agents, all ten started together.
+
+Scores, by script: build errors, undefined links, parts wider than 5 pt; words lost or changed, references and citations; look of the pages by one blind judge (1-10, X/Y in random order); priced tokens, tokens without the start, minutes, steps.
+
+Statistics: mean difference, bootstrap interval, exact sign-flip test. With five pairs the smallest two-sided p is 0.0625, so this round can show no significance: it is a pilot. All results are published, also losses. No second try, no code change between runs and scoring.
+
+Known limits: papers are known from earlier rounds in another direction; the maker of the skill runs the test.
+
+**Result of round 5.** Loss for PaperMorph: look 6.8 against 7.6, priced tokens about twice as many, slower on all five papers. No significance is possible with five pairs.
+
+---
+
+# Round 6, written before the first run (2026-12-31)
+
+Round 5 was a loss for PaperMorph: about twice the priced tokens and a lower mark for the look. Its traces showed false alarms of the guard and of gate G1, repairs that a script can make, and checks done twice. These were repaired. Round 5 stays published as it is.
+
+Question: is the repaired version better than Claude alone?
+
+Papers: the same five as in round 5, because no other sources are at hand. The repairs were found on them, so each paper goes to a target that nobody has tried with it: neither side, nor the maker while repairing. This is weaker than new papers, and it is said wherever the result stands.
+
+01817 llncs, 01832 acmart, 01876 elsarticle, 01892 elsarticle, 01897 acmart.
+
+Runs: both sides fresh, same prompt but one line, same model (Sonnet), no other agents, all ten started together.
+
+Scores: as in round 5, same scripts, the checkers of the repaired version for both sides; one blind judge, X/Y in random order.
+
+All results are published, also losses. No second try, no code change between runs and scoring. Five pairs: a pilot, no claim of significance.
+
+**Result of round 6.** Look 7.8 against 7.2, priced tokens 12 % higher with PaperMorph, 6.8 against 6.3 minutes; no difference shown in any measure. One of five runs with PaperMorph ended as NOT DELIVERED and was scored like the others.

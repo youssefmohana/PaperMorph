@@ -63,7 +63,7 @@ def start(args):
         print('\nSTOPPED: could not read ' + ' and '.join(failed) + '. Repair this and start again in a new folder.')
         return 1
     (work / 'job.json').write_text(json.dumps({'paper': str(paper), 'root': args.root}, ensure_ascii=False), encoding='utf-8')
-    print(f'\nNEXT: settle every line under CHECK BY HAND, read {work / "template" / "report.md"}, then convert (SKILL.md, stage 2).')
+    print(f'\nNEXT: settle every line under CHECK BY HAND, read {work / "template" / "report.md"}, then convert (references/long-way.md).')
     return 0
 
 
@@ -122,6 +122,9 @@ def deliver(args):
     for ending in ('.pdf', '.bbl'):
         if (build / f'{result.stem}{ending}').is_file():
             shutil.copy(build / f'{result.stem}{ending}', result.parent)
+    for more in build.glob('*.bbl'):
+        if more.stem != result.stem:
+            shutil.copy(more, result.parent)
     print(f'DELIVERED {result.parent}: ' + ', '.join(sorted(p.relative_to(result.parent).as_posix() for p in result.parent.rglob('*') if p.is_file())))
     return 0
 
@@ -138,7 +141,7 @@ def whole_round(args):
     """Everything between two looks at the pages, so that the lead agent needs one step for it."""
     work, result = Path(args.work), Path(args.result).resolve()
     if args.author:
-        edits.write_authors(result, common.read_text(args.author))
+        edits.write_authors(result, common.read_text(args.author), work / 'author-written.tex')
     if args.edits and edits.guarded(work, result, edits.parse(common.read_text(args.edits))):
         print('\nSTOPPED before the check: write the edits again without the refused change')
         return 1

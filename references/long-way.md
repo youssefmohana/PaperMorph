@@ -19,4 +19,4 @@ It locks the author's files, reads the paper and reads the template at the same 
 
 For a long paper (more than about 12 pages or 6 tables) give the finishing work to several Builders at once, each owning its own files (`sections/03-*.tex` belongs to one agent only). The main file, bibliography and shared settings stay with you.
 
-Then go on with stage 3 in SKILL.md.
+Then go on with step 2 of SKILL.md: `h2.py round WORK`.

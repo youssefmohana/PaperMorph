@@ -5,10 +5,10 @@ Decides what is read, who is called and when to stop, so that a paper costs as f
 ## The budget
 | Job | Read | Agents |
 |---|---|---|
-| LaTeX to LaTeX, `morph.py short` worked | SKILL.md, the answer of `short`, the answer of `round` | reviewers marked CALL |
+| LaTeX to LaTeX | SKILL.md and the answers of `h2.py` | reviewers marked CALL |
 | Word to LaTeX, LaTeX to Word | the above and [long-way.md](../references/long-way.md) and the one guide it names | Scout, reviewers |
 | A whole thesis | SKILL.md, [thesis.md](../references/thesis.md), the answers of `thesis.py` | a Chapter Worker for each chapter with a fault, reviewers |
-| A new or unusual template, or `short` stopped | as above, and the template's page text | Scout, reviewers |
+| A new or unusual template, or `h2.py start` stopped | as above, and the template's page text | Scout, reviewers |
 
 ## Rules
 1. **The body of the paper is not read.** Scripts move it and compare every word. Open it only at a line that a report names: `sed -n '120,135p'`, never `cat`.

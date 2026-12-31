@@ -1,0 +1,222 @@
+{
+ "2403.01817": {
+  "with": {
+   "look": 6,
+   "end": 220099,
+   "net": 158214,
+   "priced": 1045956,
+   "output": 31682,
+   "minutes": 10.8,
+   "tools": 57,
+   "errors": 0,
+   "undefined": 0,
+   "wide5": 0,
+   "pages": 30,
+   "text": [
+    1951,
+    1,
+    0,
+    0,
+    0
+   ],
+   "refs": "references 41 -> 41 | citations 118 -> 118"
+  },
+  "alone": {
+   "look": 7,
+   "end": 184646,
+   "net": 122761,
+   "priced": 651329,
+   "output": 21116,
+   "minutes": 6.8,
+   "tools": 45,
+   "errors": 0,
+   "undefined": 0,
+   "wide5": 0,
+   "pages": 40,
+   "text": [
+    1951,
+    1,
+    0,
+    0,
+    4
+   ],
+   "refs": "references 41 -> 41 | citations 118 -> 118"
+  }
+ },
+ "2403.01832": {
+  "with": {
+   "look": 7,
+   "end": 162039,
+   "net": 100156,
+   "priced": 708718,
+   "output": 25183,
+   "minutes": 7.8,
+   "tools": 41,
+   "errors": 0,
+   "undefined": 0,
+   "wide5": 0,
+   "pages": 7,
+   "text": [
+    30,
+    0,
+    0,
+    0,
+    0
+   ],
+   "refs": "references 19 -> 19 | citations 21 -> 21"
+  },
+  "alone": {
+   "look": 9,
+   "end": 113858,
+   "net": 51971,
+   "priced": 301740,
+   "output": 9833,
+   "minutes": 3.6,
+   "tools": 32,
+   "errors": 0,
+   "undefined": 0,
+   "wide5": 0,
+   "pages": 7,
+   "text": [
+    30,
+    1,
+    0,
+    0,
+    0
+   ],
+   "refs": "references 19 -> 19 | citations 21 -> 21"
+  }
+ },
+ "2403.01876": {
+  "with": {
+   "look": 6,
+   "end": 223785,
+   "net": 161902,
+   "priced": 892978,
+   "output": 25903,
+   "minutes": 13.1,
+   "tools": 57,
+   "errors": 0,
+   "undefined": 0,
+   "wide5": 0,
+   "pages": 20,
+   "text": [
+    404,
+    1,
+    0,
+    0,
+    1
+   ],
+   "refs": "references 35 -> 35 | citations 64 -> 64"
+  },
+  "alone": {
+   "look": 8,
+   "end": 153338,
+   "net": 91451,
+   "priced": 489922,
+   "output": 18354,
+   "minutes": 10.3,
+   "tools": 31,
+   "errors": 0,
+   "undefined": 0,
+   "wide5": 0,
+   "pages": 19,
+   "text": [
+    404,
+    0,
+    0,
+    0,
+    1
+   ],
+   "refs": "references 35 -> 35 | citations 64 -> 64"
+  }
+ },
+ "2403.01892": {
+  "with": {
+   "look": 8,
+   "end": 263356,
+   "net": 201469,
+   "priced": 1497009,
+   "output": 52922,
+   "minutes": 14.4,
+   "tools": 68,
+   "errors": 0,
+   "undefined": 0,
+   "wide5": 1,
+   "pages": 33,
+   "text": [
+    428,
+    91,
+    1,
+    0,
+    1
+   ],
+   "refs": "references 45 -> 45 | citations 99 -> 72"
+  },
+  "alone": {
+   "look": 6,
+   "end": 154627,
+   "net": 92744,
+   "priced": 491418,
+   "output": 18539,
+   "minutes": 5.3,
+   "tools": 29,
+   "errors": 0,
+   "undefined": 0,
+   "wide5": 0,
+   "pages": 33,
+   "text": [
+    428,
+    82,
+    0,
+    0,
+    0
+   ],
+   "refs": "references 45 -> 45 | citations 99 -> 99"
+  }
+ },
+ "2403.01897": {
+  "with": {
+   "look": 7,
+   "end": 177797,
+   "net": 115908,
+   "priced": 629320,
+   "output": 23769,
+   "minutes": 6.8,
+   "tools": 30,
+   "errors": 0,
+   "undefined": 0,
+   "wide5": 0,
+   "pages": 17,
+   "text": [
+    336,
+    1,
+    0,
+    0,
+    0
+   ],
+   "refs": "references 34 -> 33 | citations 65 -> 64"
+  },
+  "alone": {
+   "look": 8,
+   "end": 154314,
+   "net": 92423,
+   "priced": 364335,
+   "output": 11346,
+   "minutes": 3.8,
+   "tools": 14,
+   "errors": 0,
+   "undefined": 0,
+   "wide5": 0,
+   "pages": 17,
+   "text": [
+    336,
+    3,
+    0,
+    0,
+    0
+   ],
+   "refs": "references 34 -> 33 | citations 65 -> 64"
+  }
+ }
+}

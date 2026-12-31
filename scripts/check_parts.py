@@ -160,6 +160,8 @@ def check_sequence(name, old, new):
 def check_mentions(old, new):
     """Compare the numbers; with labels on one side (not compiled) every label must always stand for the same number."""
     a, b = old.mentions, new.mentions
+    if old.linked and [n for _, n in a] == [n for _, n in new.keys]:
+        return 0  # two LaTeX sources with the same labels in the same order: the numbers follow from them
     if old.linked == new.linked:
         return check_sequence('CROSS-REFERENCE', [' '.join(x) for x in a], [' '.join(x) for x in b])
     print('note: one side is LaTeX that was not compiled, so its labels were compared by consistency only (give --aux for the numbers)')
@@ -181,7 +183,8 @@ def main():
     ap.add_argument('--superscript-cites', action='store_true')
     ap.add_argument('--root')
     a = ap.parse_args()
-    old, new = flatten(a.original, a.superscript_cites, a.root), flatten(a.result, a.superscript_cites, a.root, a.aux)
+    apart = all(Path(p).suffix.lower() == '.tex' for p in (a.original, a.result))
+    old, new = flatten(a.original, a.superscript_cites, a.root, None, apart), flatten(a.result, a.superscript_cites, a.root, a.aux, apart)
     cited = {k for p in (old, new) for k in [*p.cites, *p.nocite]} | {k for p in (old, new) if '*' in p.nocite for k in p.refs}
     keep = lambda p: {k: r for k, r in p.refs.items() if not r.fields or k in cited}  # a .bib file may hold more than the paper cites
     pairs, bad = check_refs(keep(old), keep(new))

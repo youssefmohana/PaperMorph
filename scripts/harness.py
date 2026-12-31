@@ -90,6 +90,26 @@ def compare(args: argparse.Namespace) -> int:
     return 0
 
 
+def fitting(memory: Path, task: str) -> list[str]:
+    """One line for each accepted or rejected edit of this kind of task."""
+    entries = re.split(r'\n(?=## )', read_text(memory))[1:] if memory.is_file() else []
+    found = lambda name, e: (re.search(rf'- {name}: (.*)', e) or ['', ''])[1]
+    return [f'{found("Decision", e)}: {found("Proposed edit", e)} ({found("Reason", e)})' for e in entries if e.startswith('## Harness entry') and 'NEEDS_MORE_DATA' not in e and task in found('Task', e)]
+
+
+def remember_run(memory: Path, work: Path, minutes: float) -> str:
+    """The numbers of a finished job, as the base for later comparisons. Numbers only."""
+    run = measured(work)
+    line = f'- Run: {run.task} | rounds {run.rounds} | differences {run.differences} | latex {run.latex} | refusals {run.refused} | {minutes:.0f} min'
+    try:
+        memory.parent.mkdir(parents=True, exist_ok=True)
+        before = read_text(memory) if memory.is_file() else '# Harness memory\n'
+        memory.write_text(before.rstrip() + '\n\n' + line + '\n', encoding='utf-8')
+    except OSError as e:
+        return f'{line}\nnot kept: {memory} cannot be written ({e.strerror})'
+    return f'{line}\nkept in {memory}; no change of the way of working was tried'
+
+
 def lessons(args: argparse.Namespace) -> int:
     """Accepted and rejected edits for this kind of task; undecided ones teach nothing."""
     memory = Path(args.memory)

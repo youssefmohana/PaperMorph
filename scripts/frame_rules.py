@@ -8,9 +8,15 @@ AFTER_TITLE = '\\title{TITLE}\n\\author{AUTHORS}\n\\maketitle\n\\begin{abstract}
 PROFILES = {
     'IEEEtran': {'columns': 2, 'cite': 'cite', 'bst': 'IEEEtran', 'table_caption': 'above', 'front': AFTER_TITLE + '\\begin{IEEEkeywords}\nKEYWORDS\n\\end{IEEEkeywords}\n', 'relax': ('proof', 'endproof'), 'without': ('appendix',),
                  'captions': '\\captionsetup{font=footnotesize,labelsep=period}\\captionsetup[figure]{name=Fig.}\\captionsetup[table]{labelsep=newline,justification=centering,textfont=sc}'},
-    'acmart': {'columns': 2, 'cite': 'natbib', 'bst': 'ACM-Reference-Format', 'table_caption': 'above', 'front': '\\title{TITLE}\n\\author{AUTHORS}\n\\begin{abstract}\nABSTRACT\n\\end{abstract}\n\\keywords{KEYWORDS}\n\\maketitle\n', 'has': ('natbib', 'hyperref', 'amsmath', 'amsthm', 'graphicx', 'xcolor', 'booktabs', 'amssymb', 'amsfonts', 'microtype', 'caption')},
-    'elsarticle': {'columns': 1, 'cite': 'natbib', 'bst': 'elsarticle-num', 'table_caption': 'above', 'front': '\\begin{frontmatter}\n\\title{TITLE}\n\\author{AUTHORS}\n\\begin{abstract}\nABSTRACT\n\\end{abstract}\n\\begin{keyword}\nKEYWORDS\n\\end{keyword}\n\\end{frontmatter}\n', 'has': ('natbib', 'graphicx')},
-    'llncs': {'columns': 1, 'cite': 'cite', 'bst': 'splncs04', 'table_caption': 'above', 'front': '\\title{TITLE}\n\\author{AUTHORS}\n\\maketitle\n\\begin{abstract}\nABSTRACT\n\\keywords{KEYWORDS}\n\\end{abstract}\n', 'relax': ('proof', 'endproof')},
+    'acmart': {'without': ('stix', 'stix2'), 'columns': 2, 'cite': 'natbib', 'bst': 'ACM-Reference-Format', 'table_caption': 'above', 'front': '\\title{TITLE}\n\\author{AUTHORS}\n\\begin{abstract}\nABSTRACT\n\\end{abstract}\n\\keywords{KEYWORDS}\n\\maketitle\n', 'has': ('natbib', 'hyperref', 'amsmath', 'amsthm', 'graphicx', 'xcolor', 'booktabs', 'amssymb', 'amsfonts', 'microtype', 'caption')},
+    'elsarticle': {'sign': '\\sep', 'spaces': '\n\\setlength{\\belowcaptionskip}{4pt}', 'plain_fonts': True, 'columns': 1, 'cite': 'natbib', 'bst': 'elsarticle-num', 'table_caption': 'above', 'front': '\\begin{frontmatter}\n\\title{TITLE}\n\\author{AUTHORS}\n\\begin{abstract}\nABSTRACT\n\\end{abstract}\n\\begin{keyword}\nKEYWORDS\n\\end{keyword}\n\\end{frontmatter}\n', 'has': ('natbib', 'graphicx')},
+    'llncs': {'sign': '\\and', 'spaces': '\n\\raggedbottom', 'plain_fonts': True, 'columns': 1, 'cite': 'cite', 'bst': 'splncs04', 'table_caption': 'above', 'front': '\\title{TITLE}\n\\author{AUTHORS}\n\\maketitle\n\\begin{abstract}\nABSTRACT\n\\keywords{KEYWORDS}\n\\end{abstract}\n', 'relax': ('proof', 'endproof')},
+}
+AUTHOR_FORM = {
+    'IEEEtran': r'\IEEEauthorblockN{Name\IEEEauthorrefmark{1}, Name} \IEEEauthorblockA{\IEEEauthorrefmark{1}Place\\ mail} between \author{ and }; a note goes into \thanks{..}',
+    'elsarticle': r'\author[a]{Name\corref{c}\fnref{n}} \ead{mail} \affiliation[a]{organization={Place}, city={..}, country={..}} \cortext[c]{..} \fntext[n]{note}; leave out the keys the paper does not give',
+    'llncs': r'\titlerunning{short title} \authorrunning{F. Name et al.} \author{First Name\inst{1}\thanks{note} \and Next Name\inst{2}} \institute{Place\\ \email{mail} \and Next place}',
+    'acmart': r'one \author{Name} \authornote{note} \affiliation{\institution{Place}\city{..}\country{..}} \email{mail} for each author; \country{} when the paper names none; a note shared with an earlier author is \authornotemark[N], N = the place of that \authornote among all notes',
 }
 OTHER = {'columns': 1, 'cite': 'natbib', 'bst': 'plainnat', 'table_caption': None, 'front': AFTER_TITLE + '\\noindent\\textbf{Keywords:} KEYWORDS\n'}
 
@@ -24,6 +30,15 @@ SPACING = re.compile(r'\\(?:setlength|addtolength)\s*(?:\{\s*\\(?:%s)\s*\}|\\(?:
 PLAIN_LENGTH = re.compile(r'(?m)\\(?:%s)(?![A-Za-z])[ \t]*=?[ \t]*-?[\d.]+[ \t]*(?:true)?(?:pt|em|ex|cm|mm|in|bp|pc)?(?:[ \t]*(?:plus|minus)[ \t]*-?[\d.]+[ \t]*(?:pt|em|ex|cm|mm|in))*[ \t]*' % '|'.join(LENGTHS))
 STRETCH = re.compile(r'\\(?:renewcommand|def)\*?\s*\{?\\(?:baselinestretch|refname|headrulewidth|footrulewidth|shortauthors|bibfont|bibsection|floatpagefraction|topfraction|bottomfraction|textfraction|dbltopfraction|dblfloatpagefraction|thesection|thesubsection|thesubsubsection|thepage|abstractname|Authfont|Affilfont|figurename|tablename)\}?\s*(?=\{)')
 PACKAGE = re.compile(r'\\(?:usepackage|RequirePackage)\s*(\[(?:[^\[\]]|\[[^\]]*\])*\])?\s*\{([^}]*)\}(?:\[[^\]]*\])?')
+
+
+def out_of_ieee(body: str) -> str:
+    """The commands that only IEEEtran has, in plain LaTeX. Every letter that they print stays."""
+    body = re.sub(r'\\IEEEPARstart\s*\{([^{}]*)\}\s*\{([^{}]*)\}', r'\1\2', body)
+    body = re.sub(r'\\appendices(?![A-Za-z])', r'\\appendix', body)
+    body = re.sub(r'\\(?:IEEEtriggeratref|IEEEtriggercmd|enlargethispage)\*?\s*(?:\{(?:[^{}]|\{[^{}]*\})*\})|\\IEEEpeerreviewmaketitle(?![A-Za-z])', '', body)
+    body = re.sub(r'\\(begin|end)\s*\{IEEEproof\}', r'\\\1{proof}', body)
+    return re.sub(r'\\IEEEQEDhere(?![A-Za-z])', r'\\qedhere', re.sub(r'\\(?:IEEEQED|qed)(?:closed|open)?(?![A-Za-z])', r'\\qed', body))
 
 
 def cut(source, start, end, out):

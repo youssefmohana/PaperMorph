@@ -1,20 +1,20 @@
-# Harness² mode: improve the way of working, not the paper
+# Harness²: improve the way of working, not the paper
 
-Read this only when the user asks for it ("harness2", "papermorph-h2", "show the harness ledger", "does the skill help?"). The idea is from *Harness²: Recursive Agent Harnessing for an Open World* ([arXiv:2610.14224](https://arxiv.org/abs/2610.14224)): keep the model as it is, change how it works, try the change on the same task, and keep it only if the runs differ for the better. This is our small version of it, not the code of that paper.
+The loop below runs in every job in its cheap form: `h2.py start` prints the lessons that fit, `h2.py finish` keeps the numbers. Read this file only for the full form, when the user asks to try a better way of working, or "does the skill help?". The idea is from *Harness²: Recursive Agent Harnessing for an Open World* ([arXiv:2610.14224](https://arxiv.org/abs/2610.14224)): keep the model as it is, change how it works, try the change on the same task, and keep it only if the runs differ for the better. This is our small version of it, not the code of that paper.
 
-Start the answer with `SKILL_ACTIVATED: papermorph` and `HARNESS_MODE: harness2`. All rules of SKILL.md stay. A task that asks for new or better wording is out of scope: change nothing, and offer the Critic.
+All rules of SKILL.md stay.
 
 ## What may be changed
 
 | Part | Here | May an experiment change it? |
 |---|---|---|
-| Role and order of work | SKILL.md, Token Manager | order and batching, yes |
-| Limits | rule 1 to 6, `guard.py` | **never** |
-| Checks | `morph.py check`, `audit.py`, Seal | **never** left out or made softer |
-| Memory | `~/.papermorph/harness-memory.md` | written by `harness.py` only |
-| Script use | `short`, `round`, `fit_equations.py` | which one, when, with which options |
-| Guides | `references/` | which one is loaded, when |
-| Agents | [council.md](council.md) | who runs together, which model, which task file |
+| System prompt: role and order | SKILL.md, Token Manager | order and batching, yes |
+| Guardrails | "Never" in SKILL.md, `guard.py` | **never** |
+| Middleware: the gates | `h2.py finish`, `audit.py`, Seal | **never** left out or made softer |
+| Memory | `WORK/state.json` for a job, `~/.papermorph/harness-memory.md` for later ones | written by the scripts only |
+| Tools and scripts | `h2.py` and what it calls | which one, when, with which options |
+| Skill files | `references/` | which one is loaded, when |
+| Subagents | [council.md](council.md) | who runs together, which model, which task file |
 
 ## The loop
 

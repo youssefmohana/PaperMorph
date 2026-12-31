@@ -2,14 +2,71 @@
 
 People ask: *what does PaperMorph add over simply asking Claude to do it?* This is the answer we measured, including the parts where PaperMorph does not win.
 
-**In short.** Claude alone is good at this job, and PaperMorph does not beat it. In the last round, on ten papers nobody had touched, both got the same mark for the look of the pages (7.3 of 10) and used about the same tokens. With tokens weighted by their price, PaperMorph cost **16 % more**. Neither side lost or changed any words of an author, in any round. The check does not find more either: in round 4 both sides found all 59 changes that we had hidden. What PaperMorph adds is a fixed way of working: the check is part of every run and is made by the same scripts, which you can run yourself, and layout repairs work behind a guard.
+**In short.** Claude alone is good at this job, and PaperMorph does not beat it. In round 3, on ten papers nobody had touched, both got the same mark for the look of the pages (7.3 of 10) and used about the same tokens. With tokens weighted by their price, PaperMorph cost **16 % more**. Neither side lost or changed any words of an author, in any round. The check does not find more either: in round 4 both sides found all 59 changes that we had hidden. What PaperMorph adds is a fixed way of working: the check is part of every run and is made by the same scripts, which you can run yourself, and layout repairs work behind a guard.
 
 | Round | Papers | Look, with / alone | Cost | Verdict |
 |---|---|:---:|---|---|
 | 1 | 5 | **7.6** / 7.0 | 28 % more tokens with PaperMorph | too small to say |
 | 2 | 10 | 6.7 / **7.7** | 15 % fewer tokens with PaperMorph, same price | Claude alone looked better |
-| 3, the last conversion | 10 new ones | 7.3 / 7.3 | same tokens, 16 % higher price with PaperMorph | look even, Claude alone cheaper |
+| 3 | 10 new ones | 7.3 / 7.3 | same tokens, 16 % higher price with PaperMorph | look even, Claude alone cheaper |
 | 4, hidden changes | the 10 of round 3 | – | no difference shown | **a tie: both found 59 of 59** |
+| 5, new architecture | 5 known ones, new templates | 6.8 / **7.6** | 108 % higher price with PaperMorph | **PaperMorph lost** |
+| 6, the same after repairs | the 5 of round 5, other templates | **7.8** / 7.2 | 12 % higher price with PaperMorph | too small to say |
+
+## Rounds 5 and 6: the new architecture
+
+The skill was rebuilt around one leading script (`h2.py`) with five gates. Round 5 asked whether that beats Claude alone. It did not. We repaired what the logs showed and asked again in round 6. The [rules](PROTOCOL.md) of each round were written before its first run, and both are published.
+
+Both rounds: five LaTeX papers in IEEE form, one fresh agent for each paper and side, same model (Sonnet), same prompt except for the line about the skill, all ten started together, one blind judge, no second try, no other agents.
+
+### Round 6, after the repairs
+
+| Paper | New template | Look, blind (1–10) | Tokens without the start | Priced tokens | Minutes |
+|---|---|:---:|:---:|:---:|:---:|
+| | | *with / alone* | *with / alone* | *with / alone* | *with / alone* |
+| [2403.01817](https://arxiv.org/abs/2403.01817) | llncs | **8** / 7 | **111k** / 115k | 628k / **529k** | 7.8 / **6.5** |
+| [2403.01832](https://arxiv.org/abs/2403.01832) | acmart | 8 / **9** | 73k / **63k** | 368k / **311k** | 5.2 / **4.6** |
+| [2403.01876](https://arxiv.org/abs/2403.01876) | elsarticle | 7 / 7 | 142k / **91k** | 647k / **389k** | 8.0 / **6.7** |
+| [2403.01892](https://arxiv.org/abs/2403.01892) | elsarticle | **8** / 7 | 123k / **110k** | 599k / **561k** | 7.5 / **6.1** |
+| [2403.01897](https://arxiv.org/abs/2403.01897) | acmart | **8** / 6 | **73k** / 111k | **375k** / 554k | **5.4** / 7.5 |
+| **Mean** |  | **7.8** / 7.2 | 104k / **98k** | 523k / **469k** | 6.8 / **6.3** |
+
+| Measure | Mean difference (with − alone) | 95 % interval | Wins / ties / losses of PaperMorph | p | Result |
+|---|---:|:---:|:---:|---:|---|
+| Look | +0.6 | −0.4 to +1.4 | 3 / 1 / 1 | 0.50 | no difference shown |
+| Tokens without the start | +6,192 | −18,570 to +31,994 | 2 / 0 / 3 | 0.63 | no difference shown |
+| Priced tokens | +54,501 | −80,020 to +177,401 | 1 / 0 / 4 | 0.50 | no difference shown |
+| Minutes | +0.5 | −0.9 to +1.3 | 1 / 0 / 4 | 0.56 | no difference shown |
+
+Text and build: no lost or changed words of an author on either side, no build errors, no broken links, nothing more than 5 pt too wide. Four of the five PaperMorph runs opened all gates. 01876 ended as `NOT DELIVERED`: the author's affiliation, now set as a note, was counted as added text, a false alarm that was still open after three rounds. The finished files were scored like all others.
+
+### Round 5, the first try: a loss
+
+| Paper | New template | Look, blind (1–10) | Tokens without the start | Priced tokens | Minutes |
+|---|---|:---:|:---:|:---:|:---:|
+| | | *with / alone* | *with / alone* | *with / alone* | *with / alone* |
+| [2403.01817](https://arxiv.org/abs/2403.01817) | elsarticle | 6 / **7** | 158k / **123k** | 1046k / **651k** | 10.8 / **6.8** |
+| [2403.01832](https://arxiv.org/abs/2403.01832) | llncs | 7 / **9** | 100k / **52k** | 709k / **302k** | 7.8 / **3.6** |
+| [2403.01876](https://arxiv.org/abs/2403.01876) | acmart | 6 / **8** | 162k / **91k** | 893k / **490k** | 13.1 / **10.3** |
+| [2403.01892](https://arxiv.org/abs/2403.01892) | llncs | **8** / 6 | 201k / **93k** | 1497k / **491k** | 14.4 / **5.3** |
+| [2403.01897](https://arxiv.org/abs/2403.01897) | elsarticle | 7 / **8** | 116k / **92k** | 629k / **364k** | 6.8 / **3.8** |
+| **Mean** |  | 6.8 / **7.6** | 148k / **90k** | 955k / **460k** | 10.6 / **6.0** |
+
+| Measure | Mean difference (with − alone) | 95 % interval | Wins / ties / losses of PaperMorph | p | Result |
+|---|---:|:---:|:---:|---:|---|
+| Look | −0.8 | −1.8 to +0.6 | 1 / 0 / 4 | 0.44 | no difference shown |
+| Tokens without the start | +57,260 | +33,212 to +84,509 | 0 / 0 / 5 | 0.063 | Claude alone cheaper on all five |
+| Priced tokens | +495,047 | +320,213 to +762,891 | 0 / 0 / 5 | 0.063 | Claude alone cheaper on all five |
+| Minutes | +4.6 | +3.1 to +6.9 | 0 / 0 / 5 | 0.063 | Claude alone faster on all five |
+
+Text kept and no build errors on both sides; one PaperMorph result had a part more than 5 pt too wide. Only one of five PaperMorph runs opened all gates. Most of the cost came from our own false alarms: the guard refused harmless layout commands, the first gate could not open once a line needed an explanation, and agents repaired by hand what a script can do.
+
+### How to read them
+
+- **These are pilots.** With five pairs the smallest possible p is 0.063, so neither round can prove a difference.
+- **Round 6 is not a test on unseen papers.** The repairs were found on these same five papers. Each went to a template that nobody had tried with it, but new papers may do worse.
+- The two rounds had different templates, so do not compare their numbers with each other line by line. Claude alone also changed between them, from 7.6 to 7.2 in look.
+- After round 6 small faults were repaired: the number in the hint for shared author notes in acmart, a second reference list that was loaded twice, running heads counted as new text, `\FloatBarrier`, and the reference style for papers that print names of authors. This last version passed our tests and converts the five papers again, but it was **not** compared with Claude alone.
 
 ## After round 4: two weak points repaired
 
@@ -214,7 +271,7 @@ The papers are the five of round 1, and the kinds of change are ours. Another ki
 
 - **We are not neutral.** Claude helped to write PaperMorph, planned this benchmark and ran it. The rules were written before the runs, and the changes to them are dated in [PROTOCOL.md](PROTOCOL.md).
 - **It is small.** Ten pairs with one run each find large differences only. "No difference shown" does not prove that both are equal.
-- The judges of the look were also Claude, one in round 1 and two in rounds 2 and 3; in round 4 a script counted. The judges saw page images only, marked X and Y in random order.
+- The judges of the look were also Claude, one in rounds 1, 5 and 6 and two in rounds 2 and 3; in round 4 a script counted. The judges saw page images only, marked X and Y in random order.
 - PaperMorph normally calls separate reviewers. Here neither side could start other agents, so that the cost could be compared. This is a handicap for PaperMorph in quality, and it makes it look cheaper than a full run.
 - In round 1 "tokens" is the whole context at the end, with the 59,000 that every agent holds before it starts.
 - The 66 hidden changes tested the scripts only. Round 4 is the comparison with Claude alone, and it ended in a tie.
@@ -239,7 +296,7 @@ You need `pdflatex`, `latexmk`, `pdftotext` and `pdftoppm`. Work in an empty fol
 | [`run_set.py`](tools/run_set.py) | the scripts alone |
 | [`score_pdf.py`](tools/score_pdf.py) | the independent text comparison |
 | [`score_pairs.py`](tools/score_pairs.py), [`blind_sheets.py`](tools/blind_sheets.py) | with and without: scores, and page images for the judge |
-| [`cost.py`](tools/cost.py), [`stats.py`](tools/stats.py) | rounds 2 to 4: tokens and minutes from the logs, and the statistics |
+| [`cost.py`](tools/cost.py), [`stats.py`](tools/stats.py) | rounds 2 to 6: tokens and minutes from the logs, and the statistics |
 | [`hidden_changes.py`](tools/hidden_changes.py) | the 66 hidden changes, scripts only |
 | [`hide.py`](tools/hide.py), [`find_score.py`](tools/find_score.py) | round 4: hides the changes, and counts what each side found |
 | [`table.py`](tools/table.py) | prints the table of the scripts |

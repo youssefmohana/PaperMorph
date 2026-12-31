@@ -42,21 +42,23 @@ def apply(folder: Path, blocks: list[tuple[str, str, str]]) -> list[str]:
     texts: dict[str, str] = {}
     for name, old, new in blocks:
         path = (folder / name).resolve()
-        if not path.is_relative_to(folder.resolve()) or path.suffix != '.tex' or not path.is_file():
-            raise SystemExit(f'EDITS: {name} is no .tex file of the result; nothing was changed')
+        if not path.is_relative_to(folder.resolve()) or path.suffix not in ('.tex', '.bib') or not path.is_file():
+            raise SystemExit(f'EDITS: {name} is no .tex or .bib file of the result; nothing was changed')
         texts[name] = replaced(texts.get(name) or read_text(path).replace('\r\n', '\n'), old, new, name)
     for name, text in texts.items():
         (folder / name).write_text(text, encoding='utf-8', newline='\n')
     return list(texts)
 
 
-def write_authors(result: Path, block: str) -> None:
-    """The author block stands in no guard: it is new form for the author's own names, and the check compares it with the original."""
-    text = read_text(result)
-    place = AUTHORS if AUTHORS in text else 'AUTHORS'
+def write_authors(result: Path, block: str, before: Path) -> None:
+    """The author block stands in no guard: it is new form for the author's own names, and the check compares it with the original.
+    `before` keeps the block that was written, so that a later round can write a better one in its place."""
+    text, new = read_text(result).replace('\r\n', '\n'), block.replace('\r\n', '\n').strip()
+    place = AUTHORS if AUTHORS in text else read_text(before) if before.is_file() else 'AUTHORS'
     if text.count(place) != 1:
-        raise SystemExit('AUTHORS stands no longer in the main file: the author block is written already. Use --edits for later changes')
-    result.write_text(text.replace(place, block.replace('\r\n', '\n').strip()), encoding='utf-8', newline='\n')
+        raise SystemExit('the author block of the last round stands no longer in the main file as it was written: use --edits for this change')
+    result.write_text(text.replace(place, new), encoding='utf-8', newline='\n')
+    before.write_text(new, encoding='utf-8', newline='\n')
 
 
 def guarded(work: Path, result: Path, blocks: list[tuple[str, str, str]]) -> int:

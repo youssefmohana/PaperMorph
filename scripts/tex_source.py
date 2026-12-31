@@ -3,8 +3,9 @@ import re
 from pathlib import Path
 
 from common import INPUTENC, inside, read_text
+from tex_lists import one_form
 
-DROP0 = set('centering raggedright raggedleft noindent indent maketitle newpage clearpage cleardoublepage pagebreak nopagebreak bigskip medskip smallskip par hfill vfill tiny scriptsize footnotesize small normalsize large Large LARGE huge Huge normalfont rmfamily sffamily mdseries upshape selectfont '
+DROP0 = set('FloatBarrier centering raggedright raggedleft noindent indent maketitle newpage clearpage cleardoublepage pagebreak nopagebreak bigskip medskip smallskip par hfill vfill tiny scriptsize footnotesize small normalsize large Large LARGE huge Huge normalfont rmfamily sffamily mdseries upshape selectfont '
             'toprule midrule bottomrule hline appendix appendices balance flushbottom raggedbottom sloppy fussy frenchspacing protect relax break nobreak allowbreak leavevmode null strut ignorespaces unskip and AND And IEEEpeerreviewmaketitle endfirsthead endhead endfoot endlastfoot '
             'printbibliography tableofcontents listoffigures listoftables onecolumn twocolumn linenumbers doublespacing singlespacing frontmatter mainmatter backmatter arraybackslash xspace bf it em hrulefill dotfill ttfamily itshape bfseries scshape columnbreak qed qedhere affiliations emails name addr center makeatletter makeatother begingroup endgroup bgroup egroup'.split())
 
@@ -93,7 +94,7 @@ def expand_inputs(path, report, root=None, depth=0, encoding=None, top=None):
     return re.sub(r'\\(?:input|include|subfile)\s*\{([^}]+)\}', include, text)
 
 
-LENGTH = re.compile(r'\\(?:hangindent|hangafter|parindent|parskip|baselineskip|leftskip|rightskip|tabcolsep|arraycolsep|abovedisplayskip|belowdisplayskip|textfloatsep|floatsep|intextsep|hsize|itemsep|topsep|vskip|hskip|kern)(?![A-Za-z])[ \t]*=?[ \t]*-?(?:[\d.]+[ \t]*(?:pt|em|ex|cm|mm|in|bp|pc|sp)?|[\d.]*\\[A-Za-z]+)(?:[ \t]*(?:plus|minus)[ \t]*-?[\d.]+[ \t]*(?:pt|em|ex|cm|mm|in|fill?))*')
+LENGTH = re.compile(r'\\(?:lineskiplimit|lineskip|emergencystretch|hangindent|hangafter|parindent|parskip|baselineskip|leftskip|rightskip|tabcolsep|arraycolsep|abovedisplayskip|belowdisplayskip|textfloatsep|floatsep|intextsep|hsize|itemsep|topsep|vskip|hskip|kern)(?![A-Za-z])[ \t]*=?[ \t]*-?(?:[\d.]+[ \t]*(?:pt|em|ex|cm|mm|in|bp|pc|sp)?|[\d.]*\\[A-Za-z]+)(?:[ \t]*(?:plus|minus)[ \t]*-?[\d.]+[ \t]*(?:pt|em|ex|cm|mm|in|fill?))*')
 
 
 def without_lengths(s):
@@ -104,7 +105,8 @@ def without_lengths(s):
 
 def common_forms(s):
     """Other ways to write the same command: \\begin {abstract}, \\multirow{2}*{..}, and the title commands of some journals."""
-    s = re.sub(r'\\(begin|end)[ \t]+\{', r'\\\1{', re.sub(r'\\suppressfloats(?![A-Za-z])\s*(?:\[\w\])?|\\balance(?![A-Za-z])|\\bstctlcite\s*(?:\[[^\]]*\])?\{[^}]*\}', '', s))
+    s = one_form(s)
+    s = re.sub(r'\\(begin|end)[ \t]+\{', r'\\\1{', re.sub(r'\\suppressfloats(?![A-Za-z])\s*(?:\[\w\])?|\\balance(?![A-Za-z])|\\IEEEtrigger(?:atref|cmd)\s*\{(?:[^{}]|\{[^{}]*\})*\}|\\bstctlcite\s*(?:\[[^\]]*\])?\{[^}]*\}', '', s))
     s = re.sub(r'(\\multirow\s*\{[^{}]*\})\s*\*\s*\{', r'\1{*}{', s)
     s = apart(re.sub(r'(&\s*)\$\$(?=\s*(?:&|\\\\))', r'\1', s))  # an empty formula in a cell
     theorems = '|'.join({'theorem', 'lemma', 'corollary', 'proposition', 'definition', *re.findall(r'\\newtheorem\*?\s*\{(\w+)\}', s)})

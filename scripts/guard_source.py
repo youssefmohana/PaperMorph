@@ -11,12 +11,14 @@ from tex_source import balanced, strip_comments
 LENGTH = r'(?:\d*\.?\d+\s*)?\\(?:linewidth|textwidth|columnwidth|hsize|baselineskip)|\d*\.?\d+\s*(?:pt|em|ex|cm|mm|in)'
 SIZES = r'\\(?:normalsize|small|footnotesize|large|Large)(?![A-Za-z])'
 QUIET = re.compile('|'.join((
-    SIZES, r'\\(?:centering|raggedright|noindent|newpage|clearpage|balance|smallskip|medskip|bigskip|hfill|linebreak|newline|allowbreak|IEEEauthorblockN|IEEEauthorblockA)(?![A-Za-z])',
-    r'\\(?:setlength|addtolength)\s*(?:\{\\(?:tabcolsep|arraycolsep|columnsep)\}|\\(?:tabcolsep|arraycolsep|columnsep))\s*\{\s*(?:%s)\s*\}' % LENGTH,
+    SIZES, r'\\(?:begin|end)\{sloppypar\}|\\(?:linebreak|pagebreak|nolinebreak|nopagebreak)\s*\[[0-4]\]',
+    r'\\(?:emergencystretch|lineskip|lineskiplimit)\s*=?\s*(?:%s)(?:\s*\\relax)?' % LENGTH,
+    r'\\(?:centering|raggedright|raggedbottom|flushbottom|sloppy|fussy|noindent|newpage|clearpage|pagebreak|FloatBarrier|balance|smallskip|medskip|bigskip|hfill|linebreak|newline|allowbreak|IEEEauthorblockN|IEEEauthorblockA)(?![A-Za-z])',
+    r'\\(?:setlength|addtolength)\s*(?:\{\\(?:tabcolsep|arraycolsep|columnsep|emergencystretch)\}|\\(?:tabcolsep|arraycolsep|columnsep|emergencystretch))\s*\{\s*(?:%s)\s*\}' % LENGTH,
     r'\\[vh]space\*?\s*\{\s*(?:%s)\s*\}' % LENGTH,
     r'\\renewcommand\s*\{?\\arraystretch\}?\s*\{\s*(?:0\.[89]\d*|1(?:\.\d+)?)\s*\}',
     r'(?<=\\\\)\s*\[\s*(?:%s)\s*\]' % LENGTH, r'\\[ ,;:]', '~')))
-PACKAGES = {'microtype', 'balance', 'array', 'tabularx', 'stfloats', 'dblfloatfix', 'rotating'}
+PACKAGES = {'microtype', 'balance', 'array', 'tabularx', 'stfloats', 'dblfloatfix', 'rotating', 'lmodern', 'placeins'}
 SPEC = re.compile(r'(?:[lcrXpmb|*\d.\s{}()>]|@\{\}|\\(?:raggedright|raggedleft|centering|arraybackslash)(?![A-Za-z])|%s)*' % LENGTH)
 VERBATIM = re.compile(r'\\begin\{(verbatim|Verbatim|BVerbatim|LVerbatim|alltt|minted|lstlisting)\*?\}.*?\\end\{\1\*?\}', re.S)
 FLOAT = re.compile(r'\\begin\{(figure|table|algorithm)\}.*?\\end\{\1\}', re.S)

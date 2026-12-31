@@ -1,8 +1,8 @@
 """Build a paper to PDF and make page images to look at.
 
-usage: python render.py FILE(.tex|.docx|.pdf) -o OUT_DIR [--engine pdflatex|xelatex|lualatex] [--dpi 60]
+usage: python render.py FILE(.tex|.docx|.pdf) -o OUT_DIR [--engine pdflatex|xelatex|lualatex] [--dpi 85]
 .tex: copies the project to OUT_DIR/build, runs LaTeX and biber/bibtex there as often as needed, then lists the problems from the log.
-.docx: uses Microsoft Word (Windows) or LibreOffice. Pages go to OUT_DIR/page-NN.png and OUT_DIR/sheet-N.png (6 pages each)."""
+.docx: uses Microsoft Word (Windows) or LibreOffice. Pages go to OUT_DIR/page-NN.png and OUT_DIR/sheet-N.png (4 pages each, 6 for a long paper)."""
 import argparse
 import os
 import re
@@ -13,6 +13,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import common  # noqa: F401  (sets the console to UTF-8)
+
+FEW = 16  # pages; up to here the sheets hold four pages each
 
 WORD_SCRIPT = r'''$ErrorActionPreference='Stop'; $w=New-Object -ComObject Word.Application; $w.Visible=$false; $w.DisplayAlerts=0; $w.AutomationSecurity=3
 try { $d=$w.Documents.Open($env:PAPER_IN,$false,$true,$false); foreach($t in $d.TablesOfContents){$t.Update()}; foreach($f in $d.Fields){ if(@(3,12,37) -contains [int]$f.Type){ $f.Update() | Out-Null } }; $d.ExportAsFixedFormat($env:PAPER_OUT,17); $d.Close(0) } finally { $w.Quit(0) }'''
@@ -55,6 +57,9 @@ def build_tex(tex, engine):
         bibliography_tool(['biber', stem], cwd)
     elif aux.is_file() and '\\bibdata' in aux.read_text(encoding='utf-8', errors='replace'):
         bibliography_tool(['bibtex', stem], cwd)
+        for other in sorted(cwd.glob('*.aux')):  # a second list of the package multibib
+            if other != aux and '\\bibdata' in other.read_text(encoding='utf-8', errors='replace'):
+                bibliography_tool(['bibtex', other.stem], cwd)
     numbers = lambda: [p.read_bytes() for p in sorted(cwd.rglob('*')) if p.suffix in ('.aux', '.toc', '.lof', '.lot', '.out')]
     before = None
     for _ in range(3):  # pictures are only needed once the numbers stand still
@@ -140,7 +145,9 @@ def images_by_poppler(pdf, out, dpi):
     return sorted(out.glob('page-*.png'))
 
 
-def contact_sheets(pages, out, per=6):
+def contact_sheets(pages, out):
+    """Short papers get four pages on a sheet, large enough to judge without opening single pages."""
+    per, wide = (4, 2) if len(pages) <= FEW else (6, 3)
     try:
         from PIL import Image
     except ImportError:
@@ -149,9 +156,9 @@ def contact_sheets(pages, out, per=6):
     for k in range(0, len(pages), per):
         ims = [Image.open(p).convert('RGB') for p in pages[k:k + per]]
         w, h = max(i.width for i in ims), max(i.height for i in ims)
-        sheet = Image.new('RGB', (w * 3 + 8, h * ((len(ims) + 2) // 3) + 4), 'gray')
+        sheet = Image.new('RGB', ((w + 4) * wide, (h + 4) * -(-len(ims) // wide)), 'gray')
         for i, im in enumerate(ims):
-            sheet.paste(im, ((i % 3) * (w + 4), (i // 3) * (h + 4)))
+            sheet.paste(im, ((i % wide) * (w + 4), (i // wide) * (h + 4)))
         sheets.append(out / f'sheet-{k // per + 1}.png')
         sheet.save(sheets[-1])
     return sheets
@@ -162,7 +169,7 @@ def main():
     ap.add_argument('file')
     ap.add_argument('-o', '--out', required=True)
     ap.add_argument('--engine', default='pdflatex', choices=('pdflatex', 'xelatex', 'lualatex'))
-    ap.add_argument('--dpi', type=int, default=60)
+    ap.add_argument('--dpi', type=int, default=85)
     a = ap.parse_args()
     path, out = Path(a.file).resolve(), Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)

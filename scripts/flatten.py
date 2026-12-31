@@ -498,6 +498,8 @@ def print_theorems(body, src):
     known = {k: (k.capitalize(), k, '') for k in THEOREMS}
     for star, env, like, words, inside_of in re.findall(r'\\newtheorem(\*?)\s*\{(\w+)\}\s*(?:\[(\w+)\])?\s*\{([^}]*)\}\s*(?:\[(\w+)\])?', src):
         known[env] = (words, '' if star else known[like][1] if like in known else env, inside_of or (known[like][2] if like in known else ''))
+    if re.search(r'\\documentclass\s*\[[^\]]*envcountsame', src):  # llncs: all statements share one counter
+        known.update({k: (known[k][0], 'theorem', known[k][2]) for k in THEOREMS if f'{{{k}}}' not in ''.join(re.findall(r'\\newtheorem\*?\s*\{\w+\}', src)) and k != 'proof'})
     count, names = Counter(), {}
 
     def opening(m):
@@ -559,11 +561,19 @@ def maths_block(m, store, numbers):
 
 
 SPLIT = re.compile(r'\n[ \t]*\n|\\par\b|\\item\b(?:\s*\[([^\]]*)\])?|\\(begin|end)\s*\{([^}]*)\}|(?<!\\)&|\\\\(?:\s*\*)?(?:\s*\[[^\]]*\])?|\\(?:tabularnewline|and|And|AND)\b')
+FLOATING = re.compile(r'\\begin\s*\{(figure|table|sidewaystable|sidewaysfigure)(\*?)\}.*?\\end\s*\{\1\2\}', re.S)
 HEADS = re.compile(r'\\(abstract|part|chapter|section|subsection|subsubsection|paragraph|subparagraph|title|subtitle|author|affiliation|affil|address|institute|email|keywords|caption|captionof\s*\{\w+\}|subcaption)\*?\s*(?:\[[^\]]*\]\s*)?(?=\{)')
 NOTES = re.compile(r'\\(?:footnote|footnotetext|authornote|thanks|tablefootnote)\s*(?:\[[^\]]*\]\s*)?(?=\{)')
 
 
-def flatten_tex(path, superscript, top=None, aux=None):
+def floats_behind(body):
+    """Figures and tables in their order behind the running text: where they stand in the source is layout."""
+    found = []
+    text = FLOATING.sub(lambda m: found.append(m[0]) or '\n\n', body)
+    return text + '\n\n' + '\n\n'.join(sorted(found, key=lambda x: 'table' in x[:20]))  # the two kinds are counted apart
+
+
+def flatten_tex(path, superscript, top=None, aux=None, apart=False):
     path = Path(path).resolve()
     top = Path(top).resolve() if top else path.parent
     src = re.sub(r'\\IEEEauthorrefmark\b', r'\\textsuperscript', with_compiled_list(without_lengths(expand_units(expand_short_forms(load_source(path, top), path.parent, top), [])), path, top))
@@ -577,6 +587,7 @@ def flatten_tex(path, superscript, top=None, aux=None):
         note('drawings made in LaTeX (tikz) are not compared: look at them')
         body = re.sub(r'\\begin\{(tikzpicture|pgfpicture)\}.*?\\end\{\1\}', ' ', body, flags=re.S)
     body = re.sub(r'\\begin\{CCSXML\}.*?\\end\{CCSXML\}', ' ', print_theorems(body, src), flags=re.S)  # not printed
+    body = floats_behind(body) if apart else body
     refs = {}
     for n in bib_names(src):
         p = bib_file(path.parent, n)
@@ -684,7 +695,7 @@ def numbered(paper, aux):
         return paper.mentions
     texts = [read_text(p) for p in [aux] + [aux.parent / n for n in re.findall(r'\\@input\{([^}]*)\}', read_text(aux))] if p.is_file()]
     labels = {m[1]: re.sub(r'[{}\\]|relax', '', m[2]).strip() for t in texts for m in re.finditer(r'\\newlabel\{([^}]*)\}\{\{((?:[^{}]|\{[^{}]*\})*)\}', t)}
-    paper.linked = False
+    paper.linked, paper.keys = False, list(paper.mentions)
     out = []
     for k, n in paper.mentions:
         label, _, letter = n.partition(LETTER)
@@ -692,10 +703,10 @@ def numbered(paper, aux):
     return out
 
 
-def flatten(path, superscript=False, top=None, aux=None):
+def flatten(path, superscript=False, top=None, aux=None, apart=False):
     path = Path(path)
     if path.suffix.lower() == '.tex':
-        return flatten_tex(path, superscript, top, aux)
+        return flatten_tex(path, superscript, top, aux, apart)
     if path.suffix.lower() == '.docx':
         return flatten_docx(path, superscript)
     raise SystemExit(f'{path}: give a .docx or the main .tex file')

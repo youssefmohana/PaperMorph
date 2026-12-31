@@ -57,6 +57,7 @@ class Paper:
     images: set = field(default_factory=set)     # different picture files
     mentions: list = field(default_factory=list)
     counts: dict = field(default_factory=dict)
+    keys: list = field(default_factory=list)     # the labels behind the mentions, when the numbers are known
     linked: bool = False                         # mentions hold labels, not numbers
     nocite: set = field(default_factory=set)     # printed in the list without being cited
     shapes: list = field(default_factory=list)   # filled columns of every table row
